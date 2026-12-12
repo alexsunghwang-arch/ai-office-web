@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AI 비서실 · 로그인 (390px 목업)</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .mock-google {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; max-width: 300px; height: 44px; border-radius: 999px;
+      border: 1px solid #747775; background: #fff; color: #1f1f1f;
+      font-size: 14px; font-weight: 600;
+    }
+    .mock-google b { color: #4285f4; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div class="screen login-screen">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="login-emoji" aria-hidden="true">🗂️</span>
+        <h1>AI 비서실</h1>
+      </div>
+      <p class="login-sub">피클 AI와 메타 뮤즈가 같은 방에서 일해요.<br />지시는 피클이, 기획·카피는 뮤즈가 맡아요.</p>
+      <div class="google-button">
+        <span class="mock-google"><b>G</b> Google로 로그인</span>
+      </div>
+      <details class="login-help">
+        <summary>처음이신가요?</summary>
+        <ol>
+          <li><code>config.js</code>에 <code>GOOGLE_CLIENT_ID</code>와 <code>RELAY_BASE_URL</code>을 넣습니다.</li>
+          <li>Render의 <code>ALLOWED_EMAILS</code>에 로그인할 이메일을 넣습니다.</li>
+          <li>같은 이메일의 Google 계정으로 로그인합니다.</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+</body>
+</html>

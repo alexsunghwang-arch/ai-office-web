@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AI 비서실 · 채팅방 (390px 목업)</title>
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="screen app-screen">
+    <header class="app-header">
+      <div class="brand-small"><span aria-hidden="true">🗂️</span> AI 비서실</div>
+      <div class="header-right">
+        <span class="email">alexsunghwang@gmail.com</span>
+        <button class="ghost-button" type="button">로그아웃</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab" type="button" role="tab" aria-selected="false">비서실 지시</button>
+      <button class="tab active" type="button" role="tab" aria-selected="true">에이전트 채팅방</button>
+    </nav>
+
+    <main class="main">
+      <section class="panel">
+        <div class="room-toolbar">
+          <div class="mode-toggle" role="group">
+            <button class="mode-button" type="button">💬 1회 질문</button>
+            <button class="mode-button active" type="button">🤝 자동 회의</button>
+          </div>
+          <div class="room-actions">
+            <button class="ghost-button" type="button">정리</button>
+            <button class="ghost-button" type="button">되돌리기</button>
+          </div>
+        </div>
+
+        <div class="pills" role="group">
+          <button class="pill active" type="button">4턴</button>
+          <button class="pill" type="button">6턴</button>
+          <button class="pill" type="button">8턴</button>
+          <span class="pills-note">기본 4턴 · 마지막 턴에서 서버가 멈춰요</span>
+        </div>
+
+        <div class="thread">
+          <div class="msg me">
+            <div class="avatar">🙋</div>
+            <div class="msg-body">
+              <div class="msg-meta">
+                <span class="msg-name">나</span>
+                <span class="badge">회의 1/4</span>
+                <span class="msg-time">23:40</span>
+              </div>
+              <div class="bubble">유튜브 '애쉬한국' 12월 쇼츠 3편 기획안 — 비트코인 초보가 바로 따라 할 수 있는 주제로 뽑아 줘. 제목·후킹 문구·첫 3초 대본까지.</div>
+            </div>
+          </div>
+
+          <div class="relay">
+            <span>🤝 회의 1/4 · 메타 뮤즈 답변 도착</span>
+          </div>
+
+          <div class="msg muse">
+            <div class="avatar">🎭</div>
+            <div class="msg-body">
+              <div class="msg-meta">
+                <span class="msg-name">메타 뮤즈</span>
+                <span class="badge">회의 1/4</span>
+                <span class="msg-time">23:41</span>
+              </div>
+              <div class="bubble">1편은 "지갑 만들기 3분", 2편은 "수수료 0원 송금 체험", 3편은 "니모닉 백업 실수 TOP3"로 잡았어요. 첫 3초는 손실 사례 숫자로 시작하면 이탈이 줄어요. 카피는 짧게, 화면 자막은 12자 이내로 다듬었습니다.</div>
+            </div>
+          </div>
+
+          <div class="relay pending">
+            <span>🤝 회의 2/4 · 피클AI에게 전달 중</span>
+          </div>
+
+          <div class="msg me">
+            <div class="avatar">🙋</div>
+            <div class="msg-body">
+              <div class="msg-meta">
+                <span class="msg-name">나</span>
+                <span class="badge">1회</span>
+                <span class="msg-time">23:44</span>
+              </div>
+              <div class="bubble">오늘 오후 정산 내역 확인해서 이상 없는지 알려줘</div>
+            </div>
+          </div>
+
+          <div class="relay">
+            <span>⏳ 피클AI 답변을 기다려요</span>
+          </div>
+        </div>
+
+        <form class="composer">
+          <p class="hint">🤝 최대 4턴 자동 회의예요. 메타 뮤즈가 먼저 답하고 피클 AI가 이어서 답해요.</p>
+          <div class="composer-top">
+            <label class="field-label">대상</label>
+            <select class="select">
+              <option>피클 AI · 실행·검증</option>
+            </select>
+          </div>
+          <div class="composer-row">
+            <textarea class="input" rows="1" placeholder="회의 주제를 입력하세요 (최대 4턴)"></textarea>
+            <button class="send-button" type="button">보내기</button>
+          </div>
+          <p class="status waiting">다음 답변을 기다려요 · 피클AI · 23:44 동기화</p>
+        </form>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

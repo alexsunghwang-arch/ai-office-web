@@ -1,0 +1,33 @@
+# ai-office-web
+
+피클 AI + 메타 뮤즈 'AI 비서실' 대시보드 (GitHub Pages용 정적 프론트엔드).
+
+## 설정 (config.js)
+
+공개 값 2개만 넣습니다. **비밀값(공용 키·세션 시크릿)은 절대 넣지 않습니다.**
+
+```js
+window.AI_OFFICE_CONFIG = {
+  GOOGLE_CLIENT_ID: "000000000000-xxxx.apps.googleusercontent.com",
+  RELAY_BASE_URL: "https://your-service.onrender.com"
+};
+```
+
+## GitHub Pages
+
+1. 저장소 Settings → Pages → Source: `Deploy from a branch`, Branch: `main`, Folder: `/ (root)`.
+2. 주소는 `https://<아이디>.github.io/ai-office-web/` 입니다.
+3. Google Cloud OAuth 클라이언트의 **승인된 JavaScript 원본**에 이 주소를 넣고, Render의 `ALLOWED_ORIGINS`에도 같은 주소를 넣습니다.
+
+## 화면
+
+- **Google 로그인 게이트**: 세션 토큰은 `sessionStorage`에만 저장하고, 401이 오면 로그인 화면으로 돌아갑니다.
+- **비서실 지시**: 대상(피클 AI·메타 뮤즈)을 고르고 한 번 보냅니다. 25초마다 동기화하고, 화면에 뜬 항목은 즉시 ack 합니다.
+- **에이전트 채팅방**: 28초마다 피드 동기화. 말풍선 대화, `💬 1회 질문 / 🤝 자동 회의` 토글, 회의는 `4턴 / 6턴 / 8턴`(기본 4턴, sessionStorage 저장). '정리·되돌리기'는 화면에서만 동작합니다.
+- 3인 색: 나(오른쪽 `#FEE500`) · 피클 AI(왼쪽 민트) · 메타 뮤즈(왼쪽 연보라).
+- 1턴 머리말 `[자동 회의 n/N] 주제:`는 떼고 주제만, 2턴 이후 중계문은 가운데 한 줄 배지로 접어 보여 줍니다.
+
+## 레이아웃 확인
+
+`preview/` 폴더는 390px 모바일 뷰포트 확인용 정적 목업입니다(로그인·데이터 없음, 비밀값 없음).
+배포 후 `https://<아이디>.github.io/ai-office-web/preview/` 를 열면 390×844 프레임 두 개로 로그인 화면과 채팅방을 나란히 볼 수 있습니다.
