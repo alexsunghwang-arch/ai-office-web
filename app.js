@@ -1,4 +1,4 @@
-/* AI 비서실 대시보드 — Google 로그인 게이트 + 비서실 지시 / 에이전트 채팅방 */
+/* AI 비서실 대시보드 — Google 로그인 게이트 + 통합 채팅방(지시·토론) / 현황판 */
 (function () {
   'use strict';
 
@@ -8,18 +8,17 @@
     mode: 'ai_office_mode',
     turns: 'ai_office_meeting_turns',
     clear: 'ai_office_cleared_until',
-    officeTarget: 'ai_office_office_target',
+    theme: 'ai_office_theme',
     roomTarget: 'ai_office_room_target'
   };
-  var POLL_MS = { office: 25000, room: 28000 };
+  var POLL_MS = 25000;
   var MEETING_OPTIONS = [4, 6, 8];
 
   var state = {
     session: null,
-    tab: 'office',
+    tab: 'room',
     mode: 'once',
     meetingTurns: 4,
-    officeTarget: 'auto',
     roomTarget: 'auto',
     items: [],
     local: [],
@@ -424,7 +423,7 @@
         emptyNode(
           state.mode === 'meeting'
             ? '아직 회의가 없어요.\n주제를 입력하면 뮤즈(실행) → 피클(수집) → Gemini(전략) 순으로 최대 ' + state.meetingTurns + '턴 토론해요.'
-            : '아직 대화가 없어요.\n아래에 질문을 보내면 답이 여기에 쌓여요.'
+            : '아직 대화가 없어요.\n아래에 지시나 질문을 보내면 답이 여기에 쌓이고, 자동 회의로 토론도 열 수 있어요.'
         )
       );
       return ids;
@@ -548,43 +547,6 @@
     }
   }
 
-  function renderOffice(list) {
-    var ids = [];
-    list.textContent = '';
-    var items = mergedItems().filter(function (item) {
-      return !item.meeting_id;
-    });
-    if (!items.length) {
-      list.appendChild(
-        emptyNode('아직 지시가 없어요.\n아래에서 뮤즈·피클·Gemini 중 골라 한 번 보내 보세요.')
-      );
-      return ids;
-    }
-    items.forEach(function (item) {
-      ids.push(item.id);
-      var card = el('article', 'instruction');
-      var top = el('div', 'instruction-top');
-      top.appendChild(el('span', 'chip ' + sideOf(item.source), sideLabel(item.source)));
-      var done = item.status === 'done';
-      top.appendChild(el('span', 'chip ' + (done ? 'done' : 'pending'), done ? '답변 도착' : '대기 중'));
-      var time = formatTime(item.status === 'done' ? item.replied_at : item.created_at);
-      if (time) top.appendChild(el('span', 'instruction-time', time));
-      card.appendChild(top);
-      card.appendChild(el('div', 'instruction-text', item.message));
-      if (done && item.reply) {
-        if (needsEvidence(item.reply)) card.appendChild(el('div', 'evidence-note warn', '⚠️ 증거 없음 — 링크/파일/로그가 필요해요'));
-        else if (hasEvidence(item.reply)) card.appendChild(el('div', 'evidence-note ok', '📎 증거 있음'));
-        card.appendChild(el('div', 'instruction-reply', item.reply));
-      } else {
-        card.appendChild(
-          el('div', 'instruction-waiting', '⏳ ' + sideLabel(item.source) + ' 답변을 기다리고 있어요')
-        );
-      }
-      list.appendChild(card);
-    });
-    return ids;
-  }
-
   function meetingGroups(items) {
     var meetings = {};
     var order = [];
@@ -676,18 +638,11 @@
 
   function renderAll() {
     var thread = $('room-thread');
-    var officeList = $('office-list');
     var threadAtBottom = isNearBottom(thread);
-    var officeAtBottom = isNearBottom(officeList);
-
     var roomIds = renderRoom(thread);
-    var officeIds = renderOffice(officeList);
     renderDashboard();
-
     if (threadAtBottom) scrollToBottom(thread);
-    if (officeAtBottom) scrollToBottom(officeList);
-
-    state.renderedIds = roomIds.concat(officeIds);
+    state.renderedIds = roomIds;
     syncComposerUI();
     updateStatus();
     ackRendered();
@@ -803,7 +758,7 @@
 
   function startPolling() {
     stopPolling();
-    var interval = state.tab === 'room' ? POLL_MS.room : POLL_MS.office;
+    var interval = POLL_MS;
     state.timer = setInterval(function () {
       if (document.hidden) return;
       syncFeed(true);
@@ -833,7 +788,7 @@
         input.value = '';
         autosize(input);
         renderAll();
-        scrollToBottom(state.tab === 'room' ? $('room-thread') : $('office-list'));
+        scrollToBottom($('room-thread'));
         return syncFeed(true);
       })
       .catch(function (error) {
@@ -850,9 +805,7 @@
   }
 
   function updateSendButtons() {
-    var officeInput = $('office-input');
     var roomInput = $('room-input');
-    $('office-send').disabled = state.sending || !officeInput.value.trim();
     $('room-send').disabled = state.sending || !roomInput.value.trim();
   }
 
@@ -882,19 +835,18 @@
       input.placeholder = '회의 주제를 입력하세요 (최대 ' + state.meetingTurns + '턴)';
     } else {
       var name = state.roomTarget === 'auto' ? '✨ 자동 (주제에 맞는 메인 AI)' : nameOf(sideOf(state.roomTarget));
-      hint.textContent = name + '에게 한 번 묻고 답을 받아요.';
+      hint.textContent = name + '에게 지시·질문을 한 번 보내고 답을 받아요. 실행은 뮤즈가 맡아요.';
       input.placeholder = name + '에게 한 번 물어보기…';
     }
 
     $('room-target').value = state.roomTarget;
-    $('office-target').value = state.officeTarget;
     $('undo-clear').hidden = !state.clearedUntil;
     updateSendButtons();
   }
 
   function setTab(tab) {
-    state.tab = tab === 'room' || tab === 'dashboard' ? tab : 'office';
-    ['dashboard', 'office', 'room'].forEach(function (name) {
+    state.tab = tab === 'dashboard' ? 'dashboard' : 'room';
+    ['dashboard', 'room'].forEach(function (name) {
       $('tab-' + name).classList.toggle('active', state.tab === name);
       $('tab-' + name).setAttribute('aria-selected', String(state.tab === name));
       $('panel-' + name).hidden = state.tab !== name;
@@ -902,9 +854,7 @@
     if (state.session) {
       startPolling();
       syncFeed(true);
-      if (state.tab !== 'dashboard') {
-        scrollToBottom(state.tab === 'room' ? $('room-thread') : $('office-list'));
-      }
+      if (state.tab === 'room') scrollToBottom($('room-thread'));
     }
   }
 
@@ -921,13 +871,36 @@
     syncComposerUI();
   }
 
+
+  // ------------------------------------------------------------------ theme
+  // auto(시스템) → dark → light 순환, localStorage 저장. data-theme가 없으면 auto.
+  function themePref() {
+    try {
+      var t = localStorage.getItem(KEY.theme);
+      return t === 'dark' || t === 'light' ? t : 'auto';
+    } catch (e) { return 'auto'; }
+  }
+  function applyTheme() {
+    var pref = themePref();
+    if (pref === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', pref);
+    var label = pref === 'dark' ? '🌙 다크' : pref === 'light' ? '☀️ 라이트' : '🌓 자동';
+    document.querySelectorAll('.theme-toggle').forEach(function (b) { b.textContent = label; });
+  }
+  function cycleTheme() {
+    var next = themePref() === 'auto' ? 'dark' : themePref() === 'dark' ? 'light' : 'auto';
+    try {
+      if (next === 'auto') localStorage.removeItem(KEY.theme);
+      else localStorage.setItem(KEY.theme, next);
+    } catch (e) {}
+    applyTheme();
+    toast(next === 'dark' ? '🌙 다크모드' : next === 'light' ? '☀️ 라이트모드' : '🌓 자동 (시스템 설정 따름)');
+  }
+
   // ------------------------------------------------------------------ boot
   function bindEvents() {
     $('tab-dashboard').addEventListener('click', function () {
       setTab('dashboard');
-    });
-    $('tab-office').addEventListener('click', function () {
-      setTab('office');
     });
     document.addEventListener('click', function (event) {
       var agentCard = event.target.closest('[data-agent-card]');
@@ -976,22 +949,6 @@
       syncComposerUI();
     });
 
-    $('office-target').addEventListener('change', function (event) {
-      state.officeTarget = VALID_TARGETS.indexOf(event.target.value) >= 0 ? event.target.value : 'auto';
-      sessionStorage.setItem(KEY.officeTarget, state.officeTarget);
-    });
-
-    $('office-form').addEventListener('submit', function (event) {
-      event.preventDefault();
-      var input = $('office-input');
-      var message = input.value.trim();
-      if (!message || state.sending) return;
-      submitInstruction(
-        { message: message, target: resolveTarget(state.officeTarget, message), meeting_turns: 1 },
-        input
-      );
-    });
-
     $('room-form').addEventListener('submit', function (event) {
       event.preventDefault();
       var input = $('room-input');
@@ -1012,7 +969,7 @@
       submitInstruction(payload, input);
     });
 
-    ['office-input', 'room-input'].forEach(function (id) {
+    ['room-input'].forEach(function (id) {
       var input = $(id);
       input.addEventListener('input', function () {
         autosize(input);
@@ -1062,14 +1019,22 @@
     if (!isEnabled(state.dashboardSide)) state.dashboardSide = fallbackAgent();
   }
   function boot() {
+    applyTheme();
+    document.querySelectorAll('.theme-toggle').forEach(function (b) {
+      b.addEventListener('click', cycleTheme);
+    });
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      var onScheme = function () { if (themePref() === 'auto') applyTheme(); };
+      if (mq.addEventListener) mq.addEventListener('change', onScheme);
+      else if (mq.addListener) mq.addListener(onScheme);
+    }
     applyAgentConfig();
     bindEvents();
     state.mode = sessionStorage.getItem(KEY.mode) === 'meeting' ? 'meeting' : 'once';
     var turns = parseInt(sessionStorage.getItem(KEY.turns), 10);
     state.meetingTurns = MEETING_OPTIONS.indexOf(turns) >= 0 ? turns : 4;
-    var officeTarget = sessionStorage.getItem(KEY.officeTarget);
     var roomTarget = sessionStorage.getItem(KEY.roomTarget);
-    state.officeTarget = VALID_TARGETS.indexOf(officeTarget) >= 0 ? officeTarget : 'auto';
     state.roomTarget = VALID_TARGETS.indexOf(roomTarget) >= 0 ? roomTarget : 'auto';
     state.clearedUntil = sessionStorage.getItem(KEY.clear) || null;
     syncComposerUI();
