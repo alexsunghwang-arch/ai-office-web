@@ -12,7 +12,7 @@
       if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   </script>
   <title>AI 비서실 · 뮤즈 + 피클 + Gemini + Grok + DeepSeek + Perplexity</title>
-  <link rel="stylesheet" href="styles.css?v=20261214-unified" />
+  <link rel="stylesheet" href="styles.css?v=20261214-consensus" />
 </head>
 <body>
   <noscript>
@@ -98,7 +98,7 @@
           <button class="pill" type="button" data-turns="4">4턴</button>
           <button class="pill" type="button" data-turns="6">6턴</button>
           <button class="pill" type="button" data-turns="8">8턴</button>
-          <span class="pills-note">뮤즈 → 피클 → Gemini 순환 · 마지막 턴에서 결론 도출</span>
+          <span class="pills-note">턴 제한 유지 · 합의 시 조기 종료 · 종료 후 뮤즈 실행</span>
         </div>
         <div id="room-thread" class="thread" aria-live="polite"></div>
         <form id="room-form" class="composer" autocomplete="off">
@@ -129,6 +129,6 @@
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="config.js"></script>
-  <script src="app.js?v=20261214-unified" defer></script>
+  <script src="app.js?v=20261214-consensus" defer></script>
 </body>
 </html>
