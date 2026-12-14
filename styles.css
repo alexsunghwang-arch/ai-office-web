@@ -24,6 +24,21 @@
   --ok-bg: #e3f6ec;
   --radius: 14px;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 18px rgba(16, 24, 40, 0.05);
+  --chip-bg: #eef1f4;
+  --toggle-bg: #e9edf1;
+  --relay-bg: #e9edf1;
+  --on-text: #ffffff;
+  --login-glow: #fffbe0;
+  --error: #d1332f;
+  --reply-text: #333b45;
+  --evidence-warn-bg: #fde8e8;
+  --evidence-warn-text: #9b1c1c;
+  --chip-grok-bg: #fef3c7;
+  --chip-deepseek-bg: #e0e7ff;
+  --chip-perplexity-bg: #ccfbf1;
+  --toast-bg: rgba(25, 31, 40, 0.94);
+  --toast-text: #ffffff;
+  color-scheme: light;
 }
 
 * {
@@ -75,7 +90,7 @@ textarea {
   display: grid;
   place-items: center;
   padding: 24px 18px calc(24px + env(safe-area-inset-bottom));
-  background: radial-gradient(120% 80% at 50% 0%, #fffbe0 0%, var(--bg) 55%);
+  background: radial-gradient(120% 80% at 50% 0%, var(--login-glow) 0%, var(--bg) 55%);
 }
 
 .login-card {
@@ -129,7 +144,7 @@ textarea {
 
 .error {
   margin: 10px 0 0;
-  color: #d1332f;
+  color: var(--error);
   font-size: 12.5px;
   line-height: 1.5;
 }
@@ -297,7 +312,7 @@ textarea {
   font-weight: 700;
   border-radius: 999px;
   padding: 2px 8px;
-  background: #eef1f4;
+  background: var(--chip-bg);
   color: var(--muted-strong);
   white-space: nowrap;
 }
@@ -342,7 +357,7 @@ textarea {
   font-size: 14px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #333b45;
+  color: var(--reply-text);
 }
 
 .instruction-waiting {
@@ -365,7 +380,7 @@ textarea {
 
 .mode-toggle {
   display: inline-flex;
-  background: #e9edf1;
+  background: var(--toggle-bg);
   border-radius: 999px;
   padding: 3px;
   gap: 2px;
@@ -418,7 +433,7 @@ textarea {
 .pill.active {
   background: var(--text);
   border-color: var(--text);
-  color: #fff;
+  color: var(--on-text);
 }
 
 .pills-note {
@@ -512,7 +527,7 @@ textarea {
 }
 
 .badge {
-  background: #eef1f4;
+  background: var(--chip-bg);
   color: var(--muted-strong);
   border-radius: 999px;
   padding: 1px 7px;
@@ -564,7 +579,7 @@ textarea {
 .relay span {
   display: inline-block;
   max-width: 100%;
-  background: #e9edf1;
+  background: var(--relay-bg);
   color: var(--muted-strong);
   border-radius: 999px;
   padding: 3px 11px;
@@ -646,7 +661,7 @@ textarea {
   border: 0;
   border-radius: 12px;
   background: var(--text);
-  color: #fff;
+  color: var(--on-text);
   font-weight: 700;
   font-size: 14px;
   padding: 11px 15px;
@@ -677,8 +692,8 @@ textarea {
   bottom: calc(18px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   max-width: min(92vw, 420px);
-  background: rgba(25, 31, 40, 0.94);
-  color: #fff;
+  background: var(--toast-bg);
+  color: var(--toast-text);
   border-radius: 12px;
   padding: 9px 14px;
   font-size: 12.5px;
@@ -783,21 +798,32 @@ textarea {
 .copy-button{margin-top:10px;border:1px solid var(--ok);background:var(--surface);color:var(--ok);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700}
 .thread,.instruction-list{scroll-behavior:smooth}
 @media(max-width:560px){.role-cards{grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px 8px 0}.role-card{padding:8px;gap:6px}.role-card small{display:none}.role-avatar{font-size:18px}.role-card strong{font-size:12px}}
-@media(prefers-color-scheme:dark){
-:root{--bg:#0f1115;--surface:#1a1d24;--line:#2a2e38;--line-strong:#3a3f4d;--text:#eef1f6;--muted:#8b95a7;--muted-strong:#b6bfce;
+:root[data-theme="dark"]{--bg:#0f1115;--surface:#1a1d24;--line:#2a2e38;--line-strong:#3a3f4d;--text:#eef1f6;--muted:#8b95a7;--muted-strong:#b6bfce;
 --me:#5c4d00;--me-line:#8a7300;--me-text:#fff3b0;--pickle:#123f31;--pickle-line:#1f6b52;--pickle-text:#b8ecd9;
 --muse:#2f2350;--muse-line:#4c3a85;--muse-text:#ded3fb;--gemini:#0b3a4d;--gemini-line:#16607f;--gemini-text:#cdeffd;
---warn-bg:#3a2f00;--ok-bg:#0f2e1f;--shadow:0 6px 18px rgba(0,0,0,.35)}
-body{background:var(--bg);color:var(--text)}
+--accent:#5ea2ff;--warn:#ffd166;--warn-bg:#3a2f00;--ok:#4ade80;--ok-bg:#0f2e1f;--shadow:0 6px 18px rgba(0,0,0,.35);
+--chip-bg:#262b36;--toggle-bg:#262b36;--relay-bg:#262b36;--on-text:#0f1115;--login-glow:#2a2408;
+--error:#ff7b72;--reply-text:#d5dbe6;--evidence-warn-bg:#3d1518;--evidence-warn-text:#ffb4ab;
+--chip-grok-bg:#3d2f08;--chip-deepseek-bg:#23264d;--chip-perplexity-bg:#083d36;
+--toast-bg:rgba(238,241,246,.95);--toast-text:#191f28;color-scheme:dark}
+@media(prefers-color-scheme:dark){
+:root:not([data-theme="light"]){--bg:#0f1115;--surface:#1a1d24;--line:#2a2e38;--line-strong:#3a3f4d;--text:#eef1f6;--muted:#8b95a7;--muted-strong:#b6bfce;
+--me:#5c4d00;--me-line:#8a7300;--me-text:#fff3b0;--pickle:#123f31;--pickle-line:#1f6b52;--pickle-text:#b8ecd9;
+--muse:#2f2350;--muse-line:#4c3a85;--muse-text:#ded3fb;--gemini:#0b3a4d;--gemini-line:#16607f;--gemini-text:#cdeffd;
+--accent:#5ea2ff;--warn:#ffd166;--warn-bg:#3a2f00;--ok:#4ade80;--ok-bg:#0f2e1f;--shadow:0 6px 18px rgba(0,0,0,.35);
+--chip-bg:#262b36;--toggle-bg:#262b36;--relay-bg:#262b36;--on-text:#0f1115;--login-glow:#2a2408;
+--error:#ff7b72;--reply-text:#d5dbe6;--evidence-warn-bg:#3d1518;--evidence-warn-text:#ffb4ab;
+--chip-grok-bg:#3d2f08;--chip-deepseek-bg:#23264d;--chip-perplexity-bg:#083d36;
+--toast-bg:rgba(238,241,246,.95);--toast-text:#191f28;color-scheme:dark}
 }
 
 /* ===== 2026-12-14 개선: 증거 규칙 · 현황판 · 답글 · 발언 큐 ===== */
 .evidence-rule{max-width:860px;margin:8px auto 0;width:calc(100% - 24px);background:var(--warn-bg,#fff7e0);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.5}
 .role-card{cursor:pointer}
-.badge.evidence-warn{background:#fde8e8;color:#9b1c1c}
+.badge.evidence-warn{background:var(--evidence-warn-bg);color:var(--evidence-warn-text)}
 .badge.evidence-ok{background:var(--ok-bg);color:var(--ok,#157347)}
 .evidence-note{font-size:12px;font-weight:700;margin:6px 0 2px}
-.evidence-note.warn{color:#c0392b}.evidence-note.ok{color:var(--ok,#157347)}
+.evidence-note.warn{color:var(--evidence-warn-text)}.evidence-note.ok{color:var(--ok,#157347)}
 .conclusion-evidence{margin-top:8px;font-size:12.5px;font-weight:700;word-break:break-all}
 .meeting-queue{margin-top:6px;font-size:12px;color:var(--muted-strong)}
 .reply-button{margin-top:4px;border:none;background:none;color:var(--muted-strong);font-size:12px;cursor:pointer;padding:2px 4px}
@@ -830,8 +856,19 @@ body{background:var(--bg);color:var(--text)}
 .role-cards{grid-template-columns:repeat(3,1fr)}
 .role-card.grok{border-top:3px solid #f59e0b}.role-card.deepseek{border-top:3px solid #6366f1}.role-card.perplexity{border-top:3px solid #14b8a6}
 .dash-agent.grok{border-top:3px solid #f59e0b}.dash-agent.deepseek{border-top:3px solid #6366f1}.dash-agent.perplexity{border-top:3px solid #14b8a6}
-.chip.grok{background:#fef3c7}.chip.deepseek{background:#e0e7ff}.chip.perplexity{background:#ccfbf1}
+.chip.grok{background:var(--chip-grok-bg);color:var(--text)}.chip.deepseek{background:var(--chip-deepseek-bg);color:var(--text)}.chip.perplexity{background:var(--chip-perplexity-bg);color:var(--text)}
 .participant-bar{max-width:860px;margin:6px auto 0;padding:6px 12px;font-size:12.5px;color:var(--muted-strong);text-align:center}
 .role-status{font-size:10.5px!important}
 .role-dot.online{background:#22c55e}.role-dot.busy{background:#f59e0b}.role-dot.relay{background:#94a3b8}.role-dot.idle{background:var(--line-strong)}
 @media(max-width:560px){.role-cards{grid-template-columns:1fr 1fr 1fr}.participant-bar{font-size:11.5px;padding:4px 8px}}
+
+
+/* ===== 2026-12-14 통합 채팅방 + 다크모드 토글 ===== */
+.theme-toggle{flex:none}
+.login-card{position:relative}
+.login-card .theme-toggle{position:absolute;top:12px;right:12px}
+.tabs .tab{font-size:14.5px}
+select.select,input.input,textarea.input{color-scheme:inherit}
+.msg.grok .bubble{background:var(--chip-grok-bg);color:var(--text)}
+.msg.deepseek .bubble{background:var(--chip-deepseek-bg);color:var(--text)}
+.msg.perplexity .bubble{background:var(--chip-perplexity-bg);color:var(--text)}
