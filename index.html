@@ -46,16 +46,31 @@
     </header>
 
     <section class="role-cards" aria-label="에이전트 역할">
-      <article class="role-card muse"><span class="role-avatar">🎭</span><div><strong>메타 뮤즈</strong><small>실행 · 기획 · 최종 반영</small></div><span class="role-dot" data-role-dot="muse"></span></article>
-      <article class="role-card pickle"><span class="role-avatar">🥒</span><div><strong>피클 AI</strong><small>수집 · 브라우저 · 검증</small></div><span class="role-dot" data-role-dot="pickle"></span></article>
-      <article class="role-card gemini"><span class="role-avatar">✨</span><div><strong>Gemini</strong><small>전략 · 비판 · 대안</small></div><span class="role-dot" data-role-dot="gemini"></span></article>
+      <article class="role-card muse" data-agent-card="muse" role="button" tabindex="0" title="현황판에서 세부 보기"><span class="role-avatar">🎭</span><div><strong>메타 뮤즈</strong><small>실행 · 기획 · 최종 반영</small></div><span class="role-dot" data-role-dot="muse"></span></article>
+      <article class="role-card pickle" data-agent-card="pickle" role="button" tabindex="0" title="현황판에서 세부 보기"><span class="role-avatar">🥒</span><div><strong>피클 AI</strong><small>수집 · 브라우저 · 검증</small></div><span class="role-dot" data-role-dot="pickle"></span></article>
+      <article class="role-card gemini" data-agent-card="gemini" role="button" tabindex="0" title="현황판에서 세부 보기"><span class="role-avatar">✨</span><div><strong>Gemini</strong><small>전략 · 비판 · 대안</small></div><span class="role-dot" data-role-dot="gemini"></span></article>
     </section>
+    <p class="evidence-rule">📎 <strong>증거 필수 보고</strong> — 완료 보고에는 링크 · 파일 경로 · 실행 로그 중 하나 이상을 반드시 붙여요. 증거 없는 “완료”는 완료가 아니에요.</p>
     <nav class="tabs" role="tablist" aria-label="비서실 화면">
+      <button id="tab-dashboard" class="tab" type="button" role="tab" aria-selected="false" data-tab="dashboard">현황판</button>
       <button id="tab-office" class="tab active" type="button" role="tab" aria-selected="true" data-tab="office">비서실 지시</button>
       <button id="tab-room" class="tab" type="button" role="tab" aria-selected="false" data-tab="room">에이전트 채팅방</button>
     </nav>
 
     <main class="main">
+      <!-- 현황판 -->
+      <section id="panel-dashboard" class="panel" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
+        <div class="dash-wrap">
+          <h2 class="dash-title">📌 안건 리스트</h2>
+          <div id="dash-agenda" class="dash-list"></div>
+          <h2 class="dash-title">✅ 새 결정 · 결론 카드</h2>
+          <div id="dash-decisions" class="dash-list"></div>
+          <h2 class="dash-title">🤖 AI별 현황 <small>(카드 클릭 → 세부)</small></h2>
+          <div id="dash-agents" class="dash-agents"></div>
+          <div id="dash-detail" class="dash-detail"></div>
+        </div>
+      </section>
+
       <!-- 비서실 지시 -->
       <section id="panel-office" class="panel" role="tabpanel" aria-labelledby="tab-office">
         <div id="office-list" class="instruction-list" aria-live="polite"></div>
