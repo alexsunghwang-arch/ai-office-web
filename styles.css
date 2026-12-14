@@ -757,3 +757,36 @@ textarea {
     opacity: 0.65;
   }
 }
+
+/* ===== 2026-12-14 재디자인: 3인 역할 · 회의 결론 · 다크모드 ===== */
+:root{--gemini:#cdeffd;--gemini-line:#9adcf7;--gemini-text:#0b3a4d;--radius:16px}
+.role-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 12px 2px;max-width:860px;margin:0 auto;width:100%}
+.role-card{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;box-shadow:var(--shadow);min-width:0}
+.role-card strong{display:block;font-size:14px;white-space:nowrap}
+.role-card small{display:block;color:var(--muted-strong);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.role-avatar{font-size:22px;line-height:1}
+.role-card.muse{border-top:3px solid #8b6ff0}.role-card.pickle{border-top:3px solid #2fbf8f}.role-card.gemini{border-top:3px solid #38b6e8}
+.role-dot{margin-left:auto;width:9px;height:9px;border-radius:50%;background:var(--line-strong);flex:none}
+.role-dot.active{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(34,197,94,.05)}}
+.msg.gemini .bubble{background:var(--gemini);border-color:var(--gemini-line);color:var(--gemini-text)}
+.chip.gemini{background:var(--gemini);color:var(--gemini-text)}
+.msg-role{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+.meeting-head{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:14px 0 8px;box-shadow:var(--shadow)}
+.meeting-topic{font-weight:700;font-size:16px;line-height:1.4;word-break:keep-all}
+.meeting-bar{height:6px;background:var(--line);border-radius:999px;margin:10px 0 6px;overflow:hidden}
+.meeting-fill{height:100%;background:linear-gradient(90deg,#8b6ff0,#2fbf8f,#38b6e8);border-radius:999px;transition:width .4s}
+.meeting-meta{font-size:12px;color:var(--muted-strong)}
+.conclusion{background:linear-gradient(180deg,var(--ok-bg),var(--surface));border:1px solid var(--ok);border-radius:var(--radius);padding:14px 16px;margin:10px 0 16px}
+.conclusion-title{font-weight:800;margin-bottom:8px}
+.conclusion-line{padding:3px 0;word-break:keep-all}
+.copy-button{margin-top:10px;border:1px solid var(--ok);background:var(--surface);color:var(--ok);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700}
+.thread,.instruction-list{scroll-behavior:smooth}
+@media(max-width:560px){.role-cards{grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px 8px 0}.role-card{padding:8px;gap:6px}.role-card small{display:none}.role-avatar{font-size:18px}.role-card strong{font-size:12px}}
+@media(prefers-color-scheme:dark){
+:root{--bg:#0f1115;--surface:#1a1d24;--line:#2a2e38;--line-strong:#3a3f4d;--text:#eef1f6;--muted:#8b95a7;--muted-strong:#b6bfce;
+--me:#5c4d00;--me-line:#8a7300;--me-text:#fff3b0;--pickle:#123f31;--pickle-line:#1f6b52;--pickle-text:#b8ecd9;
+--muse:#2f2350;--muse-line:#4c3a85;--muse-text:#ded3fb;--gemini:#0b3a4d;--gemini-line:#16607f;--gemini-text:#cdeffd;
+--warn-bg:#3a2f00;--ok-bg:#0f2e1f;--shadow:0 6px 18px rgba(0,0,0,.35)}
+body{background:var(--bg);color:var(--text)}
+}
