@@ -61,7 +61,16 @@
     return (hours < 10 ? '0' : '') + hours + ':' + (minutes < 10 ? '0' : '') + minutes;
   }
 
-  var AGENTS = ['muse', 'pickle', 'gemini', 'grok', 'deepseek', 'perplexity'];
+  var ALL_AGENTS = ['muse', 'pickle', 'gemini', 'grok', 'deepseek', 'perplexity'];
+  // config.js AGENTS로 켜고 끄기: 없는 AI는 false → 카드/대상/라우팅/참여인원에서 제외
+  var AGENTS = ALL_AGENTS.filter(function (a) {
+    if (Array.isArray(CFG.ENABLED_AGENTS)) return CFG.ENABLED_AGENTS.indexOf(a) >= 0;
+    if (CFG.AGENTS && typeof CFG.AGENTS === 'object') return CFG.AGENTS[a] !== false;
+    return true;
+  });
+  if (!AGENTS.length) AGENTS = ['muse'];
+  function isEnabled(a) { return AGENTS.indexOf(a) >= 0; }
+  function fallbackAgent() { return isEnabled('muse') ? 'muse' : AGENTS[0]; }
   var RELAY_AGENTS = ['grok', 'deepseek', 'perplexity']; // 무료 웹, 중계로 참여
   var TARGET_OF = { muse: 'muse', pickle: 'pickle', gemini: 'gemini-1', grok: 'grok', deepseek: 'deepseek', perplexity: 'perplexity' };
   var VALID_TARGETS = ['auto', 'muse', 'pickle', 'gemini-1', 'grok', 'deepseek', 'perplexity'];
@@ -87,9 +96,9 @@
   function routeTopic(message) {
     var t = String(message || '').toLowerCase();
     var mention = t.match(/@(뮤즈|피클|제미나이|gemini|그록|grok|딥시크|deepseek|퍼플렉시티|perplexity)/);
-    if (mention) return { muse: 'muse', '뮤즈': 'muse', '피클': 'pickle', '제미나이': 'gemini', gemini: 'gemini',
+    if (mention) { var _m = { muse: 'muse', '뮤즈': 'muse', '피클': 'pickle', '제미나이': 'gemini', gemini: 'gemini',
       '그록': 'grok', grok: 'grok', '딥시크': 'deepseek', deepseek: 'deepseek',
-      '퍼플렉시티': 'perplexity', perplexity: 'perplexity' }[mention[1]];
+      '퍼플렉시티': 'perplexity', perplexity: 'perplexity' }[mention[1]]; return isEnabled(_m) ? _m : fallbackAgent(); }
     var rules = [
       ['perplexity', /검색|출처|최신 뉴스|팩트|사실 확인|언제|얼마|통계|자료 찾아/],
       ['grok', /트위터|\bx\b|트렌드|핫한|밈|실시간 반응|여론/],
@@ -98,8 +107,8 @@
       ['gemini', /전략|비판|대안|리스크|검토|비교|장단점|방향/],
       ['muse', /실행|만들어|배포|푸시|기획|정리|작성|해줘|진행/]
     ];
-    for (var i = 0; i < rules.length; i++) if (rules[i][1].test(t)) return rules[i][0];
-    return 'muse';
+    for (var i = 0; i < rules.length; i++) if (rules[i][1].test(t) && isEnabled(rules[i][0])) return rules[i][0];
+    return fallbackAgent();
   }
   function resolveTarget(selected, message) {
     if (selected !== 'auto') return selected;
@@ -711,8 +720,10 @@
       document.querySelectorAll('[data-role-status="' + side + '"]').forEach(function (n) { n.textContent = label; });
     });
     var bar = $('participant-bar');
-    if (bar) bar.textContent = '👥 참여 ' + AGENTS.length + '명 (나 + AI 6) · 🟢 온라인 ' + online +
-      ' · ⏳ 작업 중 ' + waiting + ' · ⚪ 중계 대기 ' + RELAY_AGENTS.length + ' (Grok·DeepSeek·Perplexity 무료)' + syncLabel;
+    var relayOn = RELAY_AGENTS.filter(isEnabled);
+    if (bar) bar.textContent = '👥 참여 ' + AGENTS.length + '명 (나 + AI ' + AGENTS.length + ': ' +
+      AGENTS.map(nameOf).join('·') + ') · 🟢 온라인 ' + online + ' · ⏳ 작업 중 ' + waiting +
+      (relayOn.length ? ' · ⚪ 중계 대기 ' + relayOn.length + ' (' + relayOn.map(nameOf).join('·') + ' 무료)' : '') + syncLabel;
     if (pending.length) {
       var sides = [];
       pending.forEach(function (item) {
@@ -1040,7 +1051,18 @@
     });
   }
 
+  function applyAgentConfig() {
+    ALL_AGENTS.forEach(function (a) {
+      if (isEnabled(a)) return;
+      document.querySelectorAll('[data-agent-card="' + a + '"]').forEach(function (n) { n.hidden = true; });
+      document.querySelectorAll('option[value="' + TARGET_OF[a] + '"]').forEach(function (n) { n.remove(); });
+    });
+    var cards = document.querySelector('.role-cards');
+    if (cards) cards.style.gridTemplateColumns = 'repeat(' + Math.min(3, AGENTS.length) + ',1fr)';
+    if (!isEnabled(state.dashboardSide)) state.dashboardSide = fallbackAgent();
+  }
   function boot() {
+    applyAgentConfig();
     bindEvents();
     state.mode = sessionStorage.getItem(KEY.mode) === 'meeting' ? 'meeting' : 'once';
     var turns = parseInt(sessionStorage.getItem(KEY.turns), 10);
