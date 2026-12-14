@@ -131,7 +131,8 @@
   function stripMeetingHeader(text) {
     if (!text) return '';
     var cleaned = String(text).replace(/^\[자동 회의\s*\d+\s*\/\s*\d+\]\s*주제\s*[:：]\s*/, '');
-    var cut = cleaned.indexOf('\n\n[직전 답변');
+    var cut = cleaned.indexOf('\n\n[회의 규칙]');
+    if (cut < 0) cut = cleaned.indexOf('\n\n[직전 답변');
     if (cut >= 0) cleaned = cleaned.slice(0, cut);
     return cleaned.trim();
   }
@@ -469,7 +470,7 @@
     var fill = el('div', 'meeting-fill');
     fill.style.width = Math.min(100, Math.round((doneCount / max) * 100)) + '%';
     bar.appendChild(fill); head.appendChild(bar);
-    head.appendChild(el('div', 'meeting-meta', '진행 ' + doneCount + '/' + max + '턴 · 뮤즈 실행 → 피클 수집 → Gemini 전략'));
+    head.appendChild(el('div', 'meeting-meta', '진행 ' + doneCount + '/' + max + '턴 (턴 제한) · 합의 시 조기 종료 · 종료 후 🎭 뮤즈 실행 → 증거 후보고'));
     var pendingItem = group.filter(function (i) { return i.status === 'pending'; })[0];
     if (pendingItem) {
       var rotation = ['muse', 'pickle', 'gemini'];
@@ -508,12 +509,18 @@
     var done = group.filter(function (i) { return i.status === 'done' && i.reply; });
     if (!done.length) return null;
     var last = done[done.length - 1];
-    var finished = done.length >= max;
+    var concluded = group.filter(function (i) { return i.meeting_concluded; })[0];
+    var finished = done.length >= max || !!concluded;
+    var early = concluded && concluded.conclusion_reason === 'consensus';
     var lines = String(last.reply).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
     var picked = lines.filter(function (l) { return /결론|액션|실행|반영|다음/.test(l); }).slice(0, 5);
     if (!finished && !picked.length) return null;
     var box = el('section', 'conclusion' + (finished ? ' finished' : ''));
-    box.appendChild(el('div', 'conclusion-title', finished ? '✅ 결론 · 실행 액션 (뮤즈 반영)' : '📌 지금까지의 결론 · 액션'));
+    box.appendChild(el('div', 'conclusion-title', finished
+      ? '✅ 결론 확정 (' + (early ? '합의 조기 종료' : '턴 제한 도달') + ') → 🎭 뮤즈 실행 단계'
+      : '📌 지금까지의 결론 · 액션 (합의하면 [합의]로 조기 종료)'));
+    if (finished) box.appendChild(el('div', 'conclusion-line',
+      '🎭 실행 담당: 메타 뮤즈 — 액션을 바로 취하고 증거(링크/파일/로그)와 함께 후보고해요.'));
     (picked.length ? picked : lines.slice(-3)).forEach(function (l) {
       box.appendChild(el('div', 'conclusion-line', l));
     });
@@ -536,6 +543,19 @@
   }
   function renderSingle(thread, item) {
     var label = sideLabel(item.source);
+    if (item.kind === 'meeting_action') {
+      thread.appendChild(relayNode('🎭 회의 결론 종료 → 뮤즈 실행 단계', item.status !== 'done'));
+      thread.appendChild(messageNode('muse', item.message, '실행 지시', item.created_at));
+      if (item.status === 'done' && item.reply) {
+        thread.appendChild(messageNode('muse', item.reply, '실행 보고', item.replied_at, {
+          evidenceWarn: needsEvidence(item.reply),
+          evidenceOk: hasEvidence(item.reply)
+        }));
+      } else {
+        thread.appendChild(relayNode('⏳ 뮤즈가 액션 실행 중 — 끝나면 증거와 함께 후보고해요', true));
+      }
+      return;
+    }
     thread.appendChild(messageNode('me', item.message, '1회', item.created_at));
     if (item.status === 'done' && item.reply) {
       thread.appendChild(messageNode(sideOf(item.source), item.reply, '1회', item.replied_at, {
@@ -562,7 +582,8 @@
       return {
         id: id, group: group, max: max, doneCount: doneCount,
         topic: stripMeetingHeader(group[0].message) || group[0].topic || '(주제 없음)',
-        finished: doneCount >= max,
+        finished: doneCount >= max || group.some(function (i) { return i.meeting_concluded; }),
+        early: group.some(function (i) { return i.meeting_concluded && i.conclusion_reason === 'consensus'; }),
         pendingSide: (group.filter(function (i) { return i.status === 'pending'; })[0] || {}).source
       };
     }).reverse();
@@ -580,7 +601,7 @@
       var row = el('button', 'dash-row');
       row.type = 'button';
       row.setAttribute('data-goto-room', '1');
-      var status = m.finished ? '✅ 완료' : '💬 진행 ' + m.doneCount + '/' + m.max + '턴 · 다음 ' + nameOf(sideOf(m.pendingSide));
+      var status = m.finished ? (m.early ? '✅ 합의 조기 종료 → 뮤즈 실행' : '✅ 완료 → 뮤즈 실행') : '💬 진행 ' + m.doneCount + '/' + m.max + '턴 · 다음 ' + nameOf(sideOf(m.pendingSide));
       row.appendChild(el('span', 'dash-row-main', m.topic));
       row.appendChild(el('span', 'dash-row-sub', status));
       agenda.appendChild(row);
@@ -831,7 +852,7 @@
     var input = $('room-input');
     if (state.mode === 'meeting') {
       hint.textContent =
-        '🤝 최대 ' + state.meetingTurns + '턴 자동 회의예요. 뮤즈(실행) → 피클(수집) → Gemini(전략) 순환 후 결론을 뮤즈가 반영해요.';
+        '🤝 최대 ' + state.meetingTurns + '턴 자동 회의예요. 합의하면 남은 턴 없이 조기 종료되고, 결론 액션은 뮤즈가 실행 후 증거와 함께 후보고해요.';
       input.placeholder = '회의 주제를 입력하세요 (최대 ' + state.meetingTurns + '턴)';
     } else {
       var name = state.roomTarget === 'auto' ? '✨ 자동 (주제에 맞는 메인 AI)' : nameOf(sideOf(state.roomTarget));
