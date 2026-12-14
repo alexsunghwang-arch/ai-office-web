@@ -4,9 +4,15 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1115" />
+  <script>
+    // 다크모드 FOUC 방지: 저장된 테마(auto/light/dark)를 CSS보다 먼저 적용
+    (function(){try{var t=localStorage.getItem('ai_office_theme');
+      if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+  </script>
   <title>AI 비서실 · 뮤즈 + 피클 + Gemini + Grok + DeepSeek + Perplexity</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261214-unified" />
 </head>
 <body>
   <noscript>
@@ -16,6 +22,7 @@
   <!-- 로그인 게이트 -->
   <div id="login-screen" class="screen login-screen">
     <div class="login-card">
+      <button type="button" class="ghost-button theme-toggle" aria-label="테마 전환 (자동/다크/라이트)">🌓 자동</button>
       <div class="login-brand">
         <span class="login-emoji" aria-hidden="true">🗂️</span>
         <h1>AI 비서실</h1>
@@ -41,6 +48,7 @@
       <div class="brand-small"><span aria-hidden="true">🗂️</span> AI 비서실</div>
       <div class="header-right">
         <span id="user-email" class="email"></span>
+        <button type="button" class="ghost-button theme-toggle" aria-label="테마 전환 (자동/다크/라이트)">🌓 자동</button>
         <button id="logout-button" type="button" class="ghost-button">로그아웃</button>
       </div>
     </header>
@@ -56,9 +64,8 @@
     <p id="participant-bar" class="participant-bar">👥 참여 6명 · 상태 확인 중…</p>
     <p class="evidence-rule">📎 <strong>증거 필수 보고</strong> — 완료 보고에는 링크 · 파일 경로 · 실행 로그 중 하나 이상을 반드시 붙여요. 증거 없는 “완료”는 완료가 아니에요.</p>
     <nav class="tabs" role="tablist" aria-label="비서실 화면">
+      <button id="tab-room" class="tab active" type="button" role="tab" aria-selected="true" data-tab="room">💬 채팅방</button>
       <button id="tab-dashboard" class="tab" type="button" role="tab" aria-selected="false" data-tab="dashboard">현황판</button>
-      <button id="tab-office" class="tab active" type="button" role="tab" aria-selected="true" data-tab="office">비서실 지시</button>
-      <button id="tab-room" class="tab" type="button" role="tab" aria-selected="false" data-tab="room">에이전트 채팅방</button>
     </nav>
 
     <main class="main">
@@ -75,35 +82,11 @@
         </div>
       </section>
 
-      <!-- 비서실 지시 -->
-      <section id="panel-office" class="panel" role="tabpanel" aria-labelledby="tab-office">
-        <div id="office-list" class="instruction-list" aria-live="polite"></div>
-        <form id="office-form" class="composer" autocomplete="off">
-          <div class="composer-top">
-            <label class="field-label" for="office-target">대상</label>
-            <select id="office-target" class="select">
-                            <option value="auto">✨ 자동 — 주제에 맞는 메인 AI가 첫 답변</option>
-              <option value="muse">메타 뮤즈 · 실행·기획</option>
-              <option value="pickle">피클 AI · 수집·브라우저</option>
-              <option value="gemini-1">Gemini · 전략·비판</option>
-              <option value="grok">Grok · 트렌드·X (무료 중계)</option>
-              <option value="deepseek">DeepSeek · 추론·코딩 (무료 중계)</option>
-              <option value="perplexity">Perplexity · 검색·출처 (무료 중계)</option>
-            </select>
-          </div>
-          <div class="composer-row">
-            <textarea id="office-input" class="input" rows="1" placeholder="지시를 입력하세요 — 실행은 뮤즈가 맡아요" aria-label="지시 내용"></textarea>
-            <button id="office-send" class="send-button" type="submit">보내기</button>
-          </div>
-          <p class="hint">한 번 보내면 답 하나를 받아요. 답이 오면 위 목록에 바로 붙습니다.</p>
-        </form>
-      </section>
-
-      <!-- 에이전트 채팅방 -->
-      <section id="panel-room" class="panel" role="tabpanel" aria-labelledby="tab-room" hidden>
+      <!-- 통합 채팅방: 지시 + 토론 -->
+      <section id="panel-room" class="panel" role="tabpanel" aria-labelledby="tab-room">
         <div class="room-toolbar">
           <div class="mode-toggle" role="group" aria-label="질문 방식">
-            <button id="mode-once" class="mode-button active" type="button" data-mode="once">💬 1회 질문</button>
+            <button id="mode-once" class="mode-button active" type="button" data-mode="once">💬 1회 지시·질문</button>
             <button id="mode-meeting" class="mode-button" type="button" data-mode="meeting">🤝 자동 회의</button>
           </div>
           <div class="room-actions">
@@ -133,7 +116,7 @@
             </select>
           </div>
           <div class="composer-row">
-            <textarea id="room-input" class="input" rows="1" placeholder="한 번 물어보기…" aria-label="메시지"></textarea>
+            <textarea id="room-input" class="input" rows="1" placeholder="지시나 질문을 입력하세요 — 실행은 뮤즈가 맡아요" aria-label="메시지"></textarea>
             <button id="room-send" class="send-button" type="submit">보내기</button>
           </div>
           <p id="room-status" class="status">대기 중인 답변이 없어요</p>
@@ -146,6 +129,6 @@
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="config.js"></script>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=20261214-unified" defer></script>
 </body>
 </html>
