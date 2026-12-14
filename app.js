@@ -61,21 +61,31 @@
   }
 
   function sideOf(source) {
-    return source === 'pickle' ? 'pickle' : 'muse';
+    if (source === 'pickle') return 'pickle';
+    if (String(source || '').indexOf('gemini') === 0) return 'gemini';
+    return 'muse';
   }
-
   function sideLabel(source) {
-    return source === 'pickle' ? '피클AI' : '메타 뮤즈';
+    var side = sideOf(source);
+    return side === 'pickle' ? '피클AI' : side === 'gemini' ? 'Gemini' : '메타 뮤즈';
   }
-
+  function roleOf(who) {
+    if (who === 'pickle') return '수집·브라우저';
+    if (who === 'gemini') return '전략·비판';
+    if (who === 'muse') return '실행·기획';
+    return '';
+  }
   function avatarOf(who) {
     if (who === 'me') return '🙋';
-    return who === 'pickle' ? '🥒' : '🎭';
+    if (who === 'pickle') return '🥒';
+    if (who === 'gemini') return '✨';
+    return '🎭';
   }
-
   function nameOf(who) {
     if (who === 'me') return '나';
-    return who === 'pickle' ? '피클 AI' : '메타 뮤즈';
+    if (who === 'pickle') return '피클 AI';
+    if (who === 'gemini') return 'Gemini';
+    return '메타 뮤즈';
   }
 
   function stripMeetingHeader(text) {
@@ -334,6 +344,7 @@
     var body = el('div', 'msg-body');
     var meta = el('div', 'msg-meta');
     meta.appendChild(el('span', 'msg-name', nameOf(who)));
+    if (roleOf(who)) meta.appendChild(el('span', 'msg-role', roleOf(who)));
     if (badge) meta.appendChild(el('span', 'badge', badge));
     var time = formatTime(when);
     if (time) meta.appendChild(el('span', 'msg-time', time));
@@ -361,7 +372,7 @@
       thread.appendChild(
         emptyNode(
           state.mode === 'meeting'
-            ? '아직 회의가 없어요.\n주제를 입력하면 뮤즈 → 피클 순서로 최대 ' + state.meetingTurns + '턴 이어져요.'
+            ? '아직 회의가 없어요.\n주제를 입력하면 뮤즈(실행) → 피클(수집) → Gemini(전략) 순으로 최대 ' + state.meetingTurns + '턴 토론해요.'
             : '아직 대화가 없어요.\n아래에 질문을 보내면 답이 여기에 쌓여요.'
         )
       );
@@ -401,7 +412,15 @@
     var first = group[0];
     var max = first.max_turns || group[group.length - 1].max_turns || state.meetingTurns;
     var topic = stripMeetingHeader(first.message) || first.topic || '';
-    thread.appendChild(messageNode('me', topic, '회의 1/' + max, first.created_at));
+    var doneCount = group.filter(function (i) { return i.status === 'done' && i.reply; }).length;
+    var head = el('div', 'meeting-head');
+    head.appendChild(el('div', 'meeting-topic', '🤝 ' + topic));
+    var bar = el('div', 'meeting-bar');
+    var fill = el('div', 'meeting-fill');
+    fill.style.width = Math.min(100, Math.round((doneCount / max) * 100)) + '%';
+    bar.appendChild(fill); head.appendChild(bar);
+    head.appendChild(el('div', 'meeting-meta', '진행 ' + doneCount + '/' + max + '턴 · 뮤즈 실행 → 피클 수집 → Gemini 전략'));
+    thread.appendChild(head);
 
     group.forEach(function (item) {
       var turn = item.turn_index || 1;
@@ -419,8 +438,32 @@
         );
       }
     });
+    var concl = conclusionNode(group, max);
+    if (concl) thread.appendChild(concl);
   }
 
+  function conclusionNode(group, max) {
+    var done = group.filter(function (i) { return i.status === 'done' && i.reply; });
+    if (!done.length) return null;
+    var last = done[done.length - 1];
+    var finished = done.length >= max;
+    var lines = String(last.reply).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    var picked = lines.filter(function (l) { return /결론|액션|실행|반영|다음/.test(l); }).slice(0, 5);
+    if (!finished && !picked.length) return null;
+    var box = el('section', 'conclusion' + (finished ? ' finished' : ''));
+    box.appendChild(el('div', 'conclusion-title', finished ? '✅ 결론 · 실행 액션 (뮤즈 반영)' : '📌 지금까지의 결론 · 액션'));
+    (picked.length ? picked : lines.slice(-3)).forEach(function (l) {
+      box.appendChild(el('div', 'conclusion-line', l));
+    });
+    var btn = el('button', 'copy-button', '결론 복사');
+    btn.type = 'button';
+    btn.addEventListener('click', function () {
+      var text = (picked.length ? picked : lines.slice(-3)).join('\n');
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function(){ toast('결론을 복사했어요'); });
+    });
+    box.appendChild(btn);
+    return box;
+  }
   function renderSingle(thread, item) {
     var label = sideLabel(item.source);
     thread.appendChild(messageNode('me', item.message, '1회', item.created_at));
@@ -439,7 +482,7 @@
     });
     if (!items.length) {
       list.appendChild(
-        emptyNode('아직 지시가 없어요.\n아래에서 피클 AI나 메타 뮤즈에게 한 번 보내 보세요.')
+        emptyNode('아직 지시가 없어요.\n아래에서 뮤즈·피클·Gemini 중 골라 한 번 보내 보세요.')
       );
       return ids;
     }
@@ -490,6 +533,10 @@
       return item.status === 'pending';
     });
     var syncLabel = state.lastSync ? ' · ' + formatTime(state.lastSync) + ' 동기화' : '';
+    document.querySelectorAll('[data-role-dot]').forEach(function (dot) {
+      var side = dot.getAttribute('data-role-dot');
+      dot.classList.toggle('active', pending.some(function (i) { return sideOf(i.source) === side; }));
+    });
     if (pending.length) {
       var sides = [];
       pending.forEach(function (item) {
@@ -639,10 +686,10 @@
     var input = $('room-input');
     if (state.mode === 'meeting') {
       hint.textContent =
-        '🤝 최대 ' + state.meetingTurns + '턴 자동 회의예요. 메타 뮤즈가 먼저 답하고 피클 AI가 이어서 답해요.';
+        '🤝 최대 ' + state.meetingTurns + '턴 자동 회의예요. 뮤즈(실행) → 피클(수집) → Gemini(전략) 순환 후 결론을 뮤즈가 반영해요.';
       input.placeholder = '회의 주제를 입력하세요 (최대 ' + state.meetingTurns + '턴)';
     } else {
-      var name = state.roomTarget === 'pickle' ? '피클 AI' : '메타 뮤즈';
+      var name = state.roomTarget === 'pickle' ? '피클 AI' : state.roomTarget === 'gemini-1' ? 'Gemini' : '메타 뮤즈';
       hint.textContent = name + '에게 한 번 묻고 답을 받아요.';
       input.placeholder = name + '에게 한 번 물어보기…';
     }
@@ -704,13 +751,13 @@
     });
 
     $('room-target').addEventListener('change', function (event) {
-      state.roomTarget = event.target.value === 'pickle' ? 'pickle' : 'muse';
+      state.roomTarget = ['pickle','gemini-1'].indexOf(event.target.value) >= 0 ? event.target.value : 'muse';
       sessionStorage.setItem(KEY.roomTarget, state.roomTarget);
       syncComposerUI();
     });
 
     $('office-target').addEventListener('change', function (event) {
-      state.officeTarget = event.target.value === 'pickle' ? 'pickle' : 'muse';
+      state.officeTarget = ['pickle','gemini-1'].indexOf(event.target.value) >= 0 ? event.target.value : 'muse';
       sessionStorage.setItem(KEY.officeTarget, state.officeTarget);
     });
 
@@ -785,8 +832,8 @@
     state.meetingTurns = MEETING_OPTIONS.indexOf(turns) >= 0 ? turns : 4;
     var officeTarget = sessionStorage.getItem(KEY.officeTarget);
     var roomTarget = sessionStorage.getItem(KEY.roomTarget);
-    state.officeTarget = officeTarget === 'muse' ? 'muse' : 'pickle';
-    state.roomTarget = roomTarget === 'muse' ? 'muse' : 'pickle';
+    state.officeTarget = ['muse','gemini-1'].indexOf(officeTarget) >= 0 ? officeTarget : 'pickle';
+    state.roomTarget = ['muse','gemini-1'].indexOf(roomTarget) >= 0 ? roomTarget : 'pickle';
     state.clearedUntil = sessionStorage.getItem(KEY.clear) || null;
     syncComposerUI();
 
