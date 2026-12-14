@@ -19,8 +19,8 @@
     tab: 'office',
     mode: 'once',
     meetingTurns: 4,
-    officeTarget: 'pickle',
-    roomTarget: 'pickle',
+    officeTarget: 'auto',
+    roomTarget: 'auto',
     items: [],
     local: [],
     ackSent: {},
@@ -61,32 +61,51 @@
     return (hours < 10 ? '0' : '') + hours + ':' + (minutes < 10 ? '0' : '') + minutes;
   }
 
+  var AGENTS = ['muse', 'pickle', 'gemini', 'grok', 'deepseek', 'perplexity'];
+  var RELAY_AGENTS = ['grok', 'deepseek', 'perplexity']; // 무료 웹, 중계로 참여
+  var TARGET_OF = { muse: 'muse', pickle: 'pickle', gemini: 'gemini-1', grok: 'grok', deepseek: 'deepseek', perplexity: 'perplexity' };
+  var VALID_TARGETS = ['auto', 'muse', 'pickle', 'gemini-1', 'grok', 'deepseek', 'perplexity'];
   function sideOf(source) {
     if (source === 'pickle') return 'pickle';
+    if (RELAY_AGENTS.indexOf(source) >= 0) return source;
     if (String(source || '').indexOf('gemini') === 0) return 'gemini';
     return 'muse';
   }
-  function sideLabel(source) {
-    var side = sideOf(source);
-    return side === 'pickle' ? '피클AI' : side === 'gemini' ? 'Gemini' : '메타 뮤즈';
-  }
+  function sideLabel(source) { return nameOf(sideOf(source)); }
   function roleOf(who) {
-    if (who === 'pickle') return '수집·브라우저';
-    if (who === 'gemini') return '전략·비판';
-    if (who === 'muse') return '실행·기획';
-    return '';
+    return { muse: '실행·기획', pickle: '수집·브라우저', gemini: '전략·비판',
+      grok: '트렌드·X 실시간 (중계)', deepseek: '추론·코딩 (중계)', perplexity: '검색·출처 (중계)' }[who] || '';
   }
   function avatarOf(who) {
-    if (who === 'me') return '🙋';
-    if (who === 'pickle') return '🥒';
-    if (who === 'gemini') return '✨';
-    return '🎭';
+    return { me: '🙋', muse: '🎭', pickle: '🥒', gemini: '✨', grok: '🚀', deepseek: '🧠', perplexity: '🔎' }[who] || '🎭';
   }
   function nameOf(who) {
-    if (who === 'me') return '나';
-    if (who === 'pickle') return '피클 AI';
-    if (who === 'gemini') return 'Gemini';
-    return '메타 뮤즈';
+    return { me: '나', muse: '메타 뮤즈', pickle: '피클 AI', gemini: 'Gemini',
+      grok: 'Grok', deepseek: 'DeepSeek', perplexity: 'Perplexity' }[who] || '메타 뮤즈';
+  }
+  // 주제 키워드 라우팅: 가장 잘할 메인 AI가 첫 답변. @이름 명시가 최우선.
+  function routeTopic(message) {
+    var t = String(message || '').toLowerCase();
+    var mention = t.match(/@(뮤즈|피클|제미나이|gemini|그록|grok|딥시크|deepseek|퍼플렉시티|perplexity)/);
+    if (mention) return { muse: 'muse', '뮤즈': 'muse', '피클': 'pickle', '제미나이': 'gemini', gemini: 'gemini',
+      '그록': 'grok', grok: 'grok', '딥시크': 'deepseek', deepseek: 'deepseek',
+      '퍼플렉시티': 'perplexity', perplexity: 'perplexity' }[mention[1]];
+    var rules = [
+      ['perplexity', /검색|출처|최신 뉴스|팩트|사실 확인|언제|얼마|통계|자료 찾아/],
+      ['grok', /트위터|\bx\b|트렌드|핫한|밈|실시간 반응|여론/],
+      ['deepseek', /코드|코딩|버그|알고리즘|수학|계산|증명|추론|디버깅/],
+      ['pickle', /브라우저|사이트|스크랩|수집|로그인|클릭|캡처|가격 확인|재고/],
+      ['gemini', /전략|비판|대안|리스크|검토|비교|장단점|방향/],
+      ['muse', /실행|만들어|배포|푸시|기획|정리|작성|해줘|진행/]
+    ];
+    for (var i = 0; i < rules.length; i++) if (rules[i][1].test(t)) return rules[i][0];
+    return 'muse';
+  }
+  function resolveTarget(selected, message) {
+    if (selected !== 'auto') return selected;
+    var side = routeTopic(message);
+    toast('✨ 자동 라우팅 → ' + nameOf(side) + ' (' + roleOf(side) + ') 첫 답변');
+    return TARGET_OF[side];
   }
 
   // 증거 필수 보고: 완료 주장에는 링크/파일 경로/로그 중 하나가 있어야 한다.
@@ -610,7 +629,7 @@
 
     var agents = $('dash-agents');
     agents.textContent = '';
-    ['muse', 'pickle', 'gemini'].forEach(function (side) {
+    AGENTS.forEach(function (side) {
       var mine = items.filter(function (i) { return sideOf(i.source) === side; });
       var pending = mine.filter(function (i) { return i.status === 'pending'; }).length;
       var doneItems = mine.filter(function (i) { return i.status === 'done' && i.reply; });
@@ -671,10 +690,29 @@
       return item.status === 'pending';
     });
     var syncLabel = state.lastSync ? ' · ' + formatTime(state.lastSync) + ' 동기화' : '';
-    document.querySelectorAll('[data-role-dot]').forEach(function (dot) {
-      var side = dot.getAttribute('data-role-dot');
-      dot.classList.toggle('active', pending.some(function (i) { return sideOf(i.source) === side; }));
+    var now = Date.now(), online = 0, waiting = 0;
+    AGENTS.forEach(function (side) {
+      var mine = state.items.filter(function (i) { return sideOf(i.source) === side; });
+      var pend = mine.filter(function (i) { return i.status === 'pending'; }).length;
+      var lastAt = mine.reduce(function (m, i) {
+        var t = new Date(i.replied_at || i.created_at || 0).getTime();
+        return t > m ? t : m;
+      }, 0);
+      var recent = lastAt && now - lastAt < 30 * 60 * 1000;
+      var label, cls;
+      if (pend) { label = '⏳ 작업 중 ' + pend + '건'; cls = 'busy'; waiting++; }
+      else if (RELAY_AGENTS.indexOf(side) >= 0) { label = recent ? '🟢 중계 응답함' : '⚪ 중계 대기 (무료)'; cls = recent ? 'online' : 'relay'; if (recent) online++; }
+      else if (recent) { label = '🟢 온라인'; cls = 'online'; online++; }
+      else { label = '⚪ 대기'; cls = 'idle'; }
+      document.querySelectorAll('[data-role-dot="' + side + '"]').forEach(function (dot) {
+        dot.className = 'role-dot ' + cls + (pend ? ' active' : '');
+        dot.title = nameOf(side) + ' · ' + label;
+      });
+      document.querySelectorAll('[data-role-status="' + side + '"]').forEach(function (n) { n.textContent = label; });
     });
+    var bar = $('participant-bar');
+    if (bar) bar.textContent = '👥 참여 ' + AGENTS.length + '명 (나 + AI 6) · 🟢 온라인 ' + online +
+      ' · ⏳ 작업 중 ' + waiting + ' · ⚪ 중계 대기 ' + RELAY_AGENTS.length + ' (Grok·DeepSeek·Perplexity 무료)' + syncLabel;
     if (pending.length) {
       var sides = [];
       pending.forEach(function (item) {
@@ -832,7 +870,7 @@
         '🤝 최대 ' + state.meetingTurns + '턴 자동 회의예요. 뮤즈(실행) → 피클(수집) → Gemini(전략) 순환 후 결론을 뮤즈가 반영해요.';
       input.placeholder = '회의 주제를 입력하세요 (최대 ' + state.meetingTurns + '턴)';
     } else {
-      var name = state.roomTarget === 'pickle' ? '피클 AI' : state.roomTarget === 'gemini-1' ? 'Gemini' : '메타 뮤즈';
+      var name = state.roomTarget === 'auto' ? '✨ 자동 (주제에 맞는 메인 AI)' : nameOf(sideOf(state.roomTarget));
       hint.textContent = name + '에게 한 번 묻고 답을 받아요.';
       input.placeholder = name + '에게 한 번 물어보기…';
     }
@@ -895,7 +933,7 @@
         var quote = decodeURIComponent(replyBtn.getAttribute('data-reply-quote') || '');
         setTab('room');
         setMode('once');
-        state.roomTarget = who === 'pickle' ? 'pickle' : who === 'gemini' ? 'gemini-1' : 'muse';
+        state.roomTarget = TARGET_OF[who] || 'muse';
         sessionStorage.setItem(KEY.roomTarget, state.roomTarget);
         var input = $('room-input');
         input.value = '@' + nameOf(who) + ' > ' + quote + '\n';
@@ -922,13 +960,13 @@
     });
 
     $('room-target').addEventListener('change', function (event) {
-      state.roomTarget = ['pickle','gemini-1'].indexOf(event.target.value) >= 0 ? event.target.value : 'muse';
+      state.roomTarget = VALID_TARGETS.indexOf(event.target.value) >= 0 ? event.target.value : 'auto';
       sessionStorage.setItem(KEY.roomTarget, state.roomTarget);
       syncComposerUI();
     });
 
     $('office-target').addEventListener('change', function (event) {
-      state.officeTarget = ['pickle','gemini-1'].indexOf(event.target.value) >= 0 ? event.target.value : 'muse';
+      state.officeTarget = VALID_TARGETS.indexOf(event.target.value) >= 0 ? event.target.value : 'auto';
       sessionStorage.setItem(KEY.officeTarget, state.officeTarget);
     });
 
@@ -938,7 +976,7 @@
       var message = input.value.trim();
       if (!message || state.sending) return;
       submitInstruction(
-        { message: message, target: state.officeTarget, meeting_turns: 1 },
+        { message: message, target: resolveTarget(state.officeTarget, message), meeting_turns: 1 },
         input
       );
     });
@@ -950,9 +988,15 @@
       if (!message || state.sending) return;
       var payload;
       if (state.mode === 'meeting') {
-        payload = { message: message, meeting_turns: state.meetingTurns, target: 'muse' };
+        // 첫 발언은 라우팅된 메인 AI(핵심 3인 중), 중계 AI 주제면 뮤즈가 열고 중계 초대
+        var first = routeTopic(message);
+        if (RELAY_AGENTS.indexOf(first) >= 0) {
+          toast('✨ ' + nameOf(first) + ' 주제 — 뮤즈가 열고 ' + nameOf(first) + '는 중계로 초대해요');
+          first = 'muse';
+        } else toast('✨ 자동 라우팅 → ' + nameOf(first) + ' 첫 발언');
+        payload = { message: message, meeting_turns: state.meetingTurns, target: TARGET_OF[first] };
       } else {
-        payload = { message: message, target: state.roomTarget, meeting_turns: 1 };
+        payload = { message: message, target: resolveTarget(state.roomTarget, message), meeting_turns: 1 };
       }
       submitInstruction(payload, input);
     });
@@ -1003,8 +1047,8 @@
     state.meetingTurns = MEETING_OPTIONS.indexOf(turns) >= 0 ? turns : 4;
     var officeTarget = sessionStorage.getItem(KEY.officeTarget);
     var roomTarget = sessionStorage.getItem(KEY.roomTarget);
-    state.officeTarget = ['muse','gemini-1'].indexOf(officeTarget) >= 0 ? officeTarget : 'pickle';
-    state.roomTarget = ['muse','gemini-1'].indexOf(roomTarget) >= 0 ? roomTarget : 'pickle';
+    state.officeTarget = VALID_TARGETS.indexOf(officeTarget) >= 0 ? officeTarget : 'auto';
+    state.roomTarget = VALID_TARGETS.indexOf(roomTarget) >= 0 ? roomTarget : 'auto';
     state.clearedUntil = sessionStorage.getItem(KEY.clear) || null;
     syncComposerUI();
 
