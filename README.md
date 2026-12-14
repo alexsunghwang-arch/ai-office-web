@@ -31,3 +31,9 @@ window.AI_OFFICE_CONFIG = {
 
 `preview/` 폴더는 390px 모바일 뷰포트 확인용 정적 목업입니다(로그인·데이터 없음, 비밀값 없음).
 배포 후 `https://<아이디>.github.io/ai-office-web/preview/` 를 열면 390×844 프레임 두 개로 로그인 화면과 채팅방을 나란히 볼 수 있습니다.
+
+## AI 켜고 끄기 (있는 AI만 쓰기)
+
+`config.js`의 `AGENTS`에서 없는 AI를 `false`로 끄면 카드·대상 선택·자동 라우팅·참여인원에서 빠집니다.
+예) Gemini(gembridge)를 안 쓰면 `gemini: false`.
+릴레이 서버도 환경변수 `ENABLED_AGENTS=muse,pickle,grok,deepseek,perplexity`처럼 같은 목록으로 맞춰야 회의 순환에서 제외됩니다.
