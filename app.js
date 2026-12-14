@@ -28,7 +28,8 @@
     timer: null,
     lastSync: null,
     sending: false,
-    renderedIds: []
+    renderedIds: [],
+    dashboardSide: 'muse'
   };
 
   // ------------------------------------------------------------- utilities
@@ -86,6 +87,18 @@
     if (who === 'pickle') return '피클 AI';
     if (who === 'gemini') return 'Gemini';
     return '메타 뮤즈';
+  }
+
+  // 증거 필수 보고: 완료 주장에는 링크/파일 경로/로그 중 하나가 있어야 한다.
+  function hasEvidence(text) {
+    return /https?:\/\/|~\/|\/workspace\/|파일\s*[:：]|로그\s*[:：]|sha\s*[:：]|commit|```/i.test(String(text || ''));
+  }
+  function needsEvidence(text) {
+    return /완료|푸시했|배포했|적용했|등록했|보냈|done/i.test(String(text || '')) && !hasEvidence(text);
+  }
+  function snippet(text, limit) {
+    var flat = String(text || '').replace(/\s+/g, ' ').trim();
+    return flat.length > limit ? flat.slice(0, limit - 1) + '…' : flat;
   }
 
   function stripMeetingHeader(text) {
@@ -338,7 +351,8 @@
     return list;
   }
 
-  function messageNode(who, text, badge, when) {
+  function messageNode(who, text, badge, when, opts) {
+    opts = opts || {};
     var row = el('div', 'msg ' + who);
     row.appendChild(el('div', 'avatar', avatarOf(who)));
     var body = el('div', 'msg-body');
@@ -348,8 +362,17 @@
     if (badge) meta.appendChild(el('span', 'badge', badge));
     var time = formatTime(when);
     if (time) meta.appendChild(el('span', 'msg-time', time));
+    if (opts.evidenceWarn) meta.appendChild(el('span', 'badge evidence-warn', '⚠️ 증거 없음'));
+    if (opts.evidenceOk) meta.appendChild(el('span', 'badge evidence-ok', '📎 증거 있음'));
     body.appendChild(meta);
     body.appendChild(el('div', 'bubble', text || ''));
+    if (who !== 'me') {
+      var replyBtn = el('button', 'reply-button', '↩ 답글');
+      replyBtn.type = 'button';
+      replyBtn.setAttribute('data-reply-who', who);
+      replyBtn.setAttribute('data-reply-quote', encodeURIComponent(snippet(text, 120)));
+      body.appendChild(replyBtn);
+    }
     row.appendChild(body);
     return row;
   }
@@ -420,6 +443,15 @@
     fill.style.width = Math.min(100, Math.round((doneCount / max) * 100)) + '%';
     bar.appendChild(fill); head.appendChild(bar);
     head.appendChild(el('div', 'meeting-meta', '진행 ' + doneCount + '/' + max + '턴 · 뮤즈 실행 → 피클 수집 → Gemini 전략'));
+    var pendingItem = group.filter(function (i) { return i.status === 'pending'; })[0];
+    if (pendingItem) {
+      var rotation = ['muse', 'pickle', 'gemini'];
+      var nextSide = sideOf(pendingItem.source);
+      var queue = [0, 1, 2].map(function (n) {
+        return '✋ ' + nameOf(rotation[(rotation.indexOf(nextSide) + n) % 3]);
+      }).join(' → ');
+      head.appendChild(el('div', 'meeting-queue', '발언 큐: ' + queue));
+    }
     thread.appendChild(head);
 
     group.forEach(function (item) {
@@ -434,7 +466,10 @@
       );
       if (!pending && item.reply) {
         thread.appendChild(
-          messageNode(sideOf(item.source), item.reply, '회의 ' + turn + '/' + max, item.replied_at)
+          messageNode(sideOf(item.source), item.reply, '회의 ' + turn + '/' + max, item.replied_at, {
+            evidenceWarn: needsEvidence(item.reply),
+            evidenceOk: hasEvidence(item.reply)
+          })
         );
       }
     });
@@ -455,6 +490,14 @@
     (picked.length ? picked : lines.slice(-3)).forEach(function (l) {
       box.appendChild(el('div', 'conclusion-line', l));
     });
+    var evidenceLine = null;
+    done.forEach(function (i) {
+      String(i.reply).split('\n').forEach(function (l) {
+        if (!evidenceLine && hasEvidence(l)) evidenceLine = l.trim();
+      });
+    });
+    box.appendChild(el('div', 'conclusion-evidence',
+      evidenceLine ? '📎 증거: ' + snippet(evidenceLine, 160) : '⚠️ 증거 없음 — 완료 보고에 링크/파일/로그를 붙여 주세요'));
     var btn = el('button', 'copy-button', '결론 복사');
     btn.type = 'button';
     btn.addEventListener('click', function () {
@@ -468,7 +511,10 @@
     var label = sideLabel(item.source);
     thread.appendChild(messageNode('me', item.message, '1회', item.created_at));
     if (item.status === 'done' && item.reply) {
-      thread.appendChild(messageNode(sideOf(item.source), item.reply, '1회', item.replied_at));
+      thread.appendChild(messageNode(sideOf(item.source), item.reply, '1회', item.replied_at, {
+        evidenceWarn: needsEvidence(item.reply),
+        evidenceOk: hasEvidence(item.reply)
+      }));
     } else {
       thread.appendChild(relayNode('⏳ ' + label + ' 답변을 기다려요', true));
     }
@@ -498,6 +544,8 @@
       card.appendChild(top);
       card.appendChild(el('div', 'instruction-text', item.message));
       if (done && item.reply) {
+        if (needsEvidence(item.reply)) card.appendChild(el('div', 'evidence-note warn', '⚠️ 증거 없음 — 링크/파일/로그가 필요해요'));
+        else if (hasEvidence(item.reply)) card.appendChild(el('div', 'evidence-note ok', '📎 증거 있음'));
         card.appendChild(el('div', 'instruction-reply', item.reply));
       } else {
         card.appendChild(
@@ -509,6 +557,95 @@
     return ids;
   }
 
+  function meetingGroups(items) {
+    var meetings = {};
+    var order = [];
+    items.forEach(function (item) {
+      if (!item.meeting_id) return;
+      if (!meetings[item.meeting_id]) { meetings[item.meeting_id] = []; order.push(item.meeting_id); }
+      meetings[item.meeting_id].push(item);
+    });
+    return order.map(function (id) {
+      var group = meetings[id].slice().sort(function (a, b) { return (a.turn_index || 0) - (b.turn_index || 0); });
+      var max = group[0].max_turns || group.length;
+      var doneCount = group.filter(function (i) { return i.status === 'done' && i.reply; }).length;
+      return {
+        id: id, group: group, max: max, doneCount: doneCount,
+        topic: stripMeetingHeader(group[0].message) || group[0].topic || '(주제 없음)',
+        finished: doneCount >= max,
+        pendingSide: (group.filter(function (i) { return i.status === 'pending'; })[0] || {}).source
+      };
+    }).reverse();
+  }
+
+  function renderDashboard() {
+    var agenda = $('dash-agenda');
+    if (!agenda) return;
+    var items = mergedItems();
+    var meetings = meetingGroups(items);
+
+    agenda.textContent = '';
+    if (!meetings.length) agenda.appendChild(emptyNode('아직 안건(회의)이 없어요. 채팅방에서 자동 회의를 시작해 보세요.'));
+    meetings.slice(0, 8).forEach(function (m) {
+      var row = el('button', 'dash-row');
+      row.type = 'button';
+      row.setAttribute('data-goto-room', '1');
+      var status = m.finished ? '✅ 완료' : '💬 진행 ' + m.doneCount + '/' + m.max + '턴 · 다음 ' + nameOf(sideOf(m.pendingSide));
+      row.appendChild(el('span', 'dash-row-main', m.topic));
+      row.appendChild(el('span', 'dash-row-sub', status));
+      agenda.appendChild(row);
+    });
+
+    var decisions = $('dash-decisions');
+    decisions.textContent = '';
+    var finished = meetings.filter(function (m) { return m.finished; });
+    if (!finished.length) decisions.appendChild(emptyNode('새 결정 없음 — 회의가 끝나면 결론 카드가 여기에 모여요.'));
+    finished.slice(0, 5).forEach(function (m) {
+      var card = el('article', 'dash-decision');
+      card.appendChild(el('div', 'dash-decision-topic', '✅ ' + m.topic));
+      var concl = conclusionNode(m.group, m.max);
+      if (concl) card.appendChild(concl);
+      decisions.appendChild(card);
+    });
+
+    var agents = $('dash-agents');
+    agents.textContent = '';
+    ['muse', 'pickle', 'gemini'].forEach(function (side) {
+      var mine = items.filter(function (i) { return sideOf(i.source) === side; });
+      var pending = mine.filter(function (i) { return i.status === 'pending'; }).length;
+      var doneItems = mine.filter(function (i) { return i.status === 'done' && i.reply; });
+      var last = doneItems[doneItems.length - 1];
+      var card = el('button', 'dash-agent ' + side + (state.dashboardSide === side ? ' selected' : ''));
+      card.type = 'button';
+      card.setAttribute('data-agent-card', side);
+      card.appendChild(el('div', 'dash-agent-head', avatarOf(side) + ' ' + nameOf(side) + ' · ' + roleOf(side)));
+      card.appendChild(el('div', 'dash-agent-stats',
+        (pending ? '⏳ 대기 ' + pending + '건' : '대기 없음') + ' · 답변 ' + doneItems.length + '건'));
+      card.appendChild(el('div', 'dash-agent-last', last ? snippet(last.reply, 90) : '아직 답변 없음'));
+      agents.appendChild(card);
+    });
+
+    var detail = $('dash-detail');
+    detail.textContent = '';
+    var side = state.dashboardSide;
+    detail.appendChild(el('h3', 'dash-detail-title', avatarOf(side) + ' ' + nameOf(side) + ' 최근 활동'));
+    var recent = items.filter(function (i) { return sideOf(i.source) === side; }).slice(-6).reverse();
+    if (!recent.length) detail.appendChild(emptyNode('아직 활동이 없어요.'));
+    recent.forEach(function (item) {
+      var row = el('div', 'dash-detail-row');
+      var label = item.meeting_id
+        ? '🤝 회의 ' + (item.turn_index || '?') + '/' + (item.max_turns || '?') + ' · ' + snippet(item.topic || stripMeetingHeader(item.message), 60)
+        : '💬 ' + snippet(item.message, 60);
+      row.appendChild(el('div', 'dash-detail-main', label));
+      row.appendChild(el('div', 'dash-detail-sub',
+        (item.status === 'done' && item.reply
+          ? (needsEvidence(item.reply) ? '⚠️ 증거 없음 · ' : hasEvidence(item.reply) ? '📎 증거 있음 · ' : '') + snippet(item.reply, 110)
+          : '⏳ 답변 대기 중') +
+        (formatTime(item.replied_at || item.created_at) ? ' · ' + formatTime(item.replied_at || item.created_at) : '')));
+      detail.appendChild(row);
+    });
+  }
+
   function renderAll() {
     var thread = $('room-thread');
     var officeList = $('office-list');
@@ -517,6 +654,7 @@
 
     var roomIds = renderRoom(thread);
     var officeIds = renderOffice(officeList);
+    renderDashboard();
 
     if (threadAtBottom) scrollToBottom(thread);
     if (officeAtBottom) scrollToBottom(officeList);
@@ -638,6 +776,11 @@
     return api('/api/muse-chat/send', { method: 'POST', body: payload })
       .then(function (data) {
         if (data && data.item) state.local.push(data.item);
+        if (data && Array.isArray(data.wake) && data.wake.length) {
+          var woken = data.wake.filter(function (w) { return w.dispatched; })
+            .map(function (w) { return nameOf(w.agent); });
+          if (woken.length) toast('🔔 ' + woken.join(', ') + ' 깨움 전송 (@호출 웹훅)');
+        }
         input.value = '';
         autosize(input);
         renderAll();
@@ -701,17 +844,18 @@
   }
 
   function setTab(tab) {
-    state.tab = tab === 'room' ? 'room' : 'office';
-    $('tab-office').classList.toggle('active', state.tab === 'office');
-    $('tab-room').classList.toggle('active', state.tab === 'room');
-    $('tab-office').setAttribute('aria-selected', String(state.tab === 'office'));
-    $('tab-room').setAttribute('aria-selected', String(state.tab === 'room'));
-    $('panel-office').hidden = state.tab !== 'office';
-    $('panel-room').hidden = state.tab !== 'room';
+    state.tab = tab === 'room' || tab === 'dashboard' ? tab : 'office';
+    ['dashboard', 'office', 'room'].forEach(function (name) {
+      $('tab-' + name).classList.toggle('active', state.tab === name);
+      $('tab-' + name).setAttribute('aria-selected', String(state.tab === name));
+      $('panel-' + name).hidden = state.tab !== name;
+    });
     if (state.session) {
       startPolling();
       syncFeed(true);
-      scrollToBottom(state.tab === 'room' ? $('room-thread') : $('office-list'));
+      if (state.tab !== 'dashboard') {
+        scrollToBottom(state.tab === 'room' ? $('room-thread') : $('office-list'));
+      }
     }
   }
 
@@ -730,8 +874,35 @@
 
   // ------------------------------------------------------------------ boot
   function bindEvents() {
+    $('tab-dashboard').addEventListener('click', function () {
+      setTab('dashboard');
+    });
     $('tab-office').addEventListener('click', function () {
       setTab('office');
+    });
+    document.addEventListener('click', function (event) {
+      var agentCard = event.target.closest('[data-agent-card]');
+      if (agentCard) {
+        state.dashboardSide = agentCard.getAttribute('data-agent-card');
+        renderDashboard();
+        if (state.tab !== 'dashboard') setTab('dashboard');
+        return;
+      }
+      if (event.target.closest('[data-goto-room]')) { setTab('room'); return; }
+      var replyBtn = event.target.closest('.reply-button');
+      if (replyBtn) {
+        var who = replyBtn.getAttribute('data-reply-who');
+        var quote = decodeURIComponent(replyBtn.getAttribute('data-reply-quote') || '');
+        setTab('room');
+        setMode('once');
+        state.roomTarget = who === 'pickle' ? 'pickle' : who === 'gemini' ? 'gemini-1' : 'muse';
+        sessionStorage.setItem(KEY.roomTarget, state.roomTarget);
+        var input = $('room-input');
+        input.value = '@' + nameOf(who) + ' > ' + quote + '\n';
+        syncComposerUI();
+        autosize(input);
+        input.focus();
+      }
     });
     $('tab-room').addEventListener('click', function () {
       setTab('room');
