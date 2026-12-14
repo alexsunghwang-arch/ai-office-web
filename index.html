@@ -12,7 +12,7 @@
       if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   </script>
   <title>AI 비서실 · 뮤즈 + 피클 + Gemini + Grok + DeepSeek + Perplexity</title>
-  <link rel="stylesheet" href="styles.css?v=20261214-bigroom" />
+  <link rel="stylesheet" href="styles.css?v=20261215-duo" />
 </head>
 <body>
   <noscript>
@@ -98,7 +98,15 @@
           <button class="pill" type="button" data-turns="4">4턴</button>
           <button class="pill" type="button" data-turns="6">6턴</button>
           <button class="pill" type="button" data-turns="8">8턴</button>
+          <button class="pill" type="button" data-turns="20">20턴</button>
+          <button class="pill" type="button" data-turns="30">30턴</button>
           <span class="pills-note">턴 제한 유지 · 합의 시 조기 종료 · 종료 후 뮤즈 실행</span>
+        </div>
+        <div id="meeting-mode" class="pills" role="group" aria-label="회의 참여 AI" hidden>
+          <span class="pills-note">참여</span>
+          <button class="pill" type="button" data-meeting-mode="duo">2인 · 피클·뮤즈</button>
+          <button class="pill" type="button" data-meeting-mode="trio">3인 · Gemini 포함</button>
+          <span id="meeting-mode-note" class="pills-note">2인은 끝장토론처럼 길게, 3인은 전략 검증까지</span>
         </div>
         <div id="room-thread" class="thread" aria-live="polite"></div>
         <form id="room-form" class="composer" autocomplete="off">
@@ -129,6 +137,6 @@
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="config.js"></script>
-  <script src="app.js?v=20261214-consensus" defer></script>
+  <script src="app.js?v=20261215-duo" defer></script>
 </body>
 </html>

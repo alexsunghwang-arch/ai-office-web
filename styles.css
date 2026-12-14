@@ -910,3 +910,34 @@ select.select,input.input,textarea.input{color-scheme:inherit}
   .msg-body{max-width:88%}
   .dash-agents{grid-template-columns:1fr 1fr}
 }
+
+/* ===== 2026-12-15: 2인/3인 참여 모드 토글 · 20·30턴 ===== */
+#meeting-mode {
+  padding-top: 0;
+}
+
+#meeting-mode .pill {
+  font-weight: 600;
+}
+
+#meeting-mode .pill[data-meeting-mode="duo"].active {
+  background: var(--muse-text);
+  border-color: var(--muse-text);
+  color: #fff;
+}
+
+#meeting-mode .pill[data-meeting-mode="trio"].active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+#meeting-mode-note {
+  flex: 1 1 100%;
+}
+
+@media (min-width: 600px) {
+  #meeting-mode-note {
+    flex: 0 1 auto;
+  }
+}

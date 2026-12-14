@@ -7,18 +7,22 @@
     session: 'ai_office_session',
     mode: 'ai_office_mode',
     turns: 'ai_office_meeting_turns',
+    meetingMode: 'ai_office_meeting_mode',
     clear: 'ai_office_cleared_until',
     theme: 'ai_office_theme',
     roomTarget: 'ai_office_room_target'
   };
   var POLL_MS = 25000;
-  var MEETING_OPTIONS = [4, 6, 8];
+  var MEETING_OPTIONS = [4, 6, 8, 20, 30];
+  // duo = 피클·메타 뮤즈 2인 교대(제미나이 제외), trio = 핵심 3인 순환(기존)
+  var MEETING_MODES = ['duo', 'trio'];
 
   var state = {
     session: null,
     tab: 'room',
     mode: 'once',
     meetingTurns: 4,
+    meetingMode: 'trio',
     roomTarget: 'auto',
     items: [],
     local: [],
@@ -423,7 +427,9 @@
       thread.appendChild(
         emptyNode(
           state.mode === 'meeting'
-            ? '아직 회의가 없어요.\n주제를 입력하면 뮤즈(실행) → 피클(수집) → Gemini(전략) 순으로 최대 ' + state.meetingTurns + '턴 토론해요.'
+            ? (state.meetingMode === 'duo'
+              ? '아직 회의가 없어요.\n주제를 입력하면 피클 ↔ 뮤즈 2인이 최대 ' + state.meetingTurns + '턴 끝장토론해요.'
+              : '아직 회의가 없어요.\n주제를 입력하면 뮤즈(실행) → 피클(수집) → Gemini(전략) 순으로 최대 ' + state.meetingTurns + '턴 토론해요.')
             : '아직 대화가 없어요.\n아래에 지시나 질문을 보내면 답이 여기에 쌓이고, 자동 회의로 토론도 열 수 있어요.'
         )
       );
@@ -462,6 +468,7 @@
     });
     var first = group[0];
     var max = first.max_turns || group[group.length - 1].max_turns || state.meetingTurns;
+    var mode = first.meeting_mode || group[group.length - 1].meeting_mode || state.meetingMode;
     var topic = stripMeetingHeader(first.message) || first.topic || '';
     var doneCount = group.filter(function (i) { return i.status === 'done' && i.reply; }).length;
     var head = el('div', 'meeting-head');
@@ -470,13 +477,15 @@
     var fill = el('div', 'meeting-fill');
     fill.style.width = Math.min(100, Math.round((doneCount / max) * 100)) + '%';
     bar.appendChild(fill); head.appendChild(bar);
-    head.appendChild(el('div', 'meeting-meta', '진행 ' + doneCount + '/' + max + '턴 (턴 제한) · 합의 시 조기 종료 · 종료 후 🎭 뮤즈 실행 → 증거 후보고'));
+    head.appendChild(el('div', 'meeting-meta', '진행 ' + doneCount + '/' + max + '턴 (턴 제한) · '
+      + (mode === 'duo' ? '2인(피클·뮤즈) ' : '3인(피클·뮤즈·Gemini) ')
+      + '· 합의 시 조기 종료 · 종료 후 🎭 뮤즈 실행 → 증거 후보고'));
     var pendingItem = group.filter(function (i) { return i.status === 'pending'; })[0];
     if (pendingItem) {
-      var rotation = ['muse', 'pickle', 'gemini'];
+      var rotation = mode === 'duo' ? ['muse', 'pickle'] : ['muse', 'pickle', 'gemini'];
       var nextSide = sideOf(pendingItem.source);
-      var queue = [0, 1, 2].map(function (n) {
-        return '✋ ' + nameOf(rotation[(rotation.indexOf(nextSide) + n) % 3]);
+      var queue = rotation.map(function (side, n) {
+        return '✋ ' + nameOf(rotation[(rotation.indexOf(nextSide) + n) % rotation.length]);
       }).join(' → ');
       head.appendChild(el('div', 'meeting-queue', '발언 큐: ' + queue));
     }
@@ -842,18 +851,36 @@
     $('mode-once').setAttribute('aria-pressed', String(state.mode === 'once'));
     $('mode-meeting').setAttribute('aria-pressed', String(state.mode === 'meeting'));
     $('meeting-pills').hidden = state.mode !== 'meeting';
+    $('meeting-mode').hidden = state.mode !== 'meeting';
     $('room-target-row').hidden = state.mode !== 'once';
 
-    Array.prototype.forEach.call(document.querySelectorAll('.pill'), function (button) {
+    // Gemini가 꺼져 있으면 3인 순환이 성립하지 않는다 → 2인 모드로 고정
+    if (!isEnabled('gemini') && state.meetingMode === 'trio') state.meetingMode = 'duo';
+
+    Array.prototype.forEach.call(document.querySelectorAll('.pill[data-turns]'), function (button) {
       button.classList.toggle('active', Number(button.getAttribute('data-turns')) === state.meetingTurns);
     });
+    Array.prototype.forEach.call(document.querySelectorAll('.pill[data-meeting-mode]'), function (button) {
+      var mode = button.getAttribute('data-meeting-mode');
+      var on = mode === state.meetingMode;
+      button.classList.toggle('active', on);
+      button.setAttribute('aria-pressed', String(on));
+      if (mode === 'trio') button.hidden = !isEnabled('gemini');
+    });
+    var modeNote = $('meeting-mode-note');
+    if (modeNote) {
+      modeNote.textContent = state.meetingMode === 'duo'
+        ? '피클 ↔ 뮤즈 2인 교대 · 길게 붙는 끝장토론'
+        : '뮤즈 → 피클 → Gemini 순환 · 전략 검증까지';
+    }
 
     var hint = $('room-hint');
     var input = $('room-input');
     if (state.mode === 'meeting') {
-      hint.textContent =
-        '🤝 최대 ' + state.meetingTurns + '턴 자동 회의예요. 합의하면 남은 턴 없이 조기 종료되고, 결론 액션은 뮤즈가 실행 후 증거와 함께 후보고해요.';
-      input.placeholder = '회의 주제를 입력하세요 (최대 ' + state.meetingTurns + '턴)';
+      hint.textContent = state.meetingMode === 'duo'
+        ? '🤝 2인 끝장토론이에요. 메타 뮤즈와 피클 AI가 최대 ' + state.meetingTurns + '턴 교대로 붙어요. 합의하면 남은 턴 없이 조기 종료되고, 결론 액션은 뮤즈가 실행 후 증거와 함께 후보고해요.'
+        : '🤝 최대 ' + state.meetingTurns + '턴 자동 회의예요. 합의하면 남은 턴 없이 조기 종료되고, 결론 액션은 뮤즈가 실행 후 증거와 함께 후보고해요.';
+      input.placeholder = (state.meetingMode === 'duo' ? '끝장토론 주제를 입력하세요 (2인 · 최대 ' : '회의 주제를 입력하세요 (최대 ') + state.meetingTurns + '턴)';
     } else {
       var name = state.roomTarget === 'auto' ? '✨ 자동 (주제에 맞는 메인 AI)' : nameOf(sideOf(state.roomTarget));
       hint.textContent = name + '에게 지시·질문을 한 번 보내고 답을 받아요. 실행은 뮤즈가 맡아요.';
@@ -889,6 +916,12 @@
     if (MEETING_OPTIONS.indexOf(turns) < 0) turns = 4;
     state.meetingTurns = turns;
     sessionStorage.setItem(KEY.turns, String(turns));
+    syncComposerUI();
+  }
+
+  function setMeetingMode(mode) {
+    state.meetingMode = MEETING_MODES.indexOf(mode) >= 0 ? mode : 'trio';
+    sessionStorage.setItem(KEY.meetingMode, state.meetingMode);
     syncComposerUI();
   }
 
@@ -958,9 +991,15 @@
       setMode('meeting');
     });
 
-    Array.prototype.forEach.call(document.querySelectorAll('.pill'), function (button) {
+    Array.prototype.forEach.call(document.querySelectorAll('.pill[data-turns]'), function (button) {
       button.addEventListener('click', function () {
         setMeetingTurns(Number(button.getAttribute('data-turns')));
+      });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('.pill[data-meeting-mode]'), function (button) {
+      button.addEventListener('click', function () {
+        setMeetingMode(button.getAttribute('data-meeting-mode'));
       });
     });
 
@@ -977,13 +1016,19 @@
       if (!message || state.sending) return;
       var payload;
       if (state.mode === 'meeting') {
-        // 첫 발언은 라우팅된 메인 AI(핵심 3인 중), 중계 AI 주제면 뮤즈가 열고 중계 초대
-        var first = routeTopic(message);
-        if (RELAY_AGENTS.indexOf(first) >= 0) {
-          toast('✨ ' + nameOf(first) + ' 주제 — 뮤즈가 열고 ' + nameOf(first) + '는 중계로 초대해요');
-          first = 'muse';
-        } else toast('✨ 자동 라우팅 → ' + nameOf(first) + ' 첫 발언');
-        payload = { message: message, meeting_turns: state.meetingTurns, target: TARGET_OF[first] };
+        if (state.meetingMode === 'duo') {
+          // 2인 끝장토론: 라우팅 없이 메타 뮤즈가 먼저 열고 피클과 교대
+          toast('🤝 2인 끝장토론 — 메타 뮤즈가 먼저 엽니다');
+          payload = { message: message, meeting_turns: state.meetingTurns, target: 'muse', meeting_mode: 'duo' };
+        } else {
+          // 첫 발언은 라우팅된 메인 AI(핵심 3인 중), 중계 AI 주제면 뮤즈가 열고 중계 초대
+          var first = routeTopic(message);
+          if (RELAY_AGENTS.indexOf(first) >= 0) {
+            toast('✨ ' + nameOf(first) + ' 주제 — 뮤즈가 열고 ' + nameOf(first) + '는 중계로 초대해요');
+            first = 'muse';
+          } else toast('✨ 자동 라우팅 → ' + nameOf(first) + ' 첫 발언');
+          payload = { message: message, meeting_turns: state.meetingTurns, target: TARGET_OF[first], meeting_mode: 'trio' };
+        }
       } else {
         payload = { message: message, target: resolveTarget(state.roomTarget, message), meeting_turns: 1 };
       }
@@ -1055,6 +1100,8 @@
     state.mode = sessionStorage.getItem(KEY.mode) === 'meeting' ? 'meeting' : 'once';
     var turns = parseInt(sessionStorage.getItem(KEY.turns), 10);
     state.meetingTurns = MEETING_OPTIONS.indexOf(turns) >= 0 ? turns : 4;
+    var savedMode = sessionStorage.getItem(KEY.meetingMode);
+    state.meetingMode = MEETING_MODES.indexOf(savedMode) >= 0 ? savedMode : 'trio';
     var roomTarget = sessionStorage.getItem(KEY.roomTarget);
     state.roomTarget = VALID_TARGETS.indexOf(roomTarget) >= 0 ? roomTarget : 'auto';
     state.clearedUntil = sessionStorage.getItem(KEY.clear) || null;
