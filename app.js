@@ -354,6 +354,7 @@
   }
 
   function renderRoom(thread) {
+    thread.textContent = '';
     var ids = [];
     var items = visibleRoomItems();
     if (!items.length) {
