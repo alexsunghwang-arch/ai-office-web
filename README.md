@@ -22,7 +22,7 @@ window.AI_OFFICE_CONFIG = {
 ## 화면
 
 - **Google 로그인 게이트**: 세션 토큰은 `sessionStorage`에만 저장하고, 401이 오면 로그인 화면으로 돌아갑니다.
-- **통합 채팅방** (지시+토론 한 방): `💬 1회 지시·질문 / 🤝 자동 회의` 토글, 대상은 자동 라우팅 또는 AI 지정. 회의는 `4턴 / 6턴 / 8턴 / 20턴 / 30턴`(기본 4턴, sessionStorage 저장)과 **참여 모드 `2인 · 피클·뮤즈` / `3인 · Gemini 포함`**(기본 3인, sessionStorage 저장, `meeting_mode: duo|trio`로 전송). 2인은 끝장토론처럼 길게, 3인은 전략 검증까지. 25초마다 동기화, 화면에 뜬 항목은 즉시 ack. '정리·되돌리기'는 화면에서만 동작합니다.
+- **통합 채팅방** (지시+토론 한 방): `💬 1회 지시·질문 / 🤝 자동 회의` 토글, 대상은 자동 라우팅 또는 AI 지정. 회의는 `4턴 / 6턴 / 8턴 / 20턴 / 30턴`(기본 4턴, sessionStorage 저장)과 **참여 모드 `2인 · 피클·뮤즈` / `3인 · 네온 포함`**(기본 3인, sessionStorage 저장, `meeting_mode: duo|trio`로 전송). 2인은 끝장토론처럼 길게, 3인은 전략 검증까지. 25초마다 동기화, 화면에 뜬 항목은 즉시 ack. '정리·되돌리기'는 화면에서만 동작합니다.
 - **현황판**: 안건 리스트 · 결론 카드 · AI별 현황.
 - **다크모드**: 기본은 시스템 설정(`prefers-color-scheme`) 자동, 헤더/로그인 화면 토글로 자동 → 🌙 다크 → ☀️ 라이트 순환 (localStorage 저장).
 - 3인 색: 나(오른쪽 `#FEE500`) · 피클 AI(왼쪽 민트) · 메타 뮤즈(왼쪽 연보라).
@@ -36,5 +36,5 @@ window.AI_OFFICE_CONFIG = {
 ## AI 켜고 끄기 (있는 AI만 쓰기)
 
 `config.js`의 `AGENTS`에서 없는 AI를 `false`로 끄면 카드·대상 선택·자동 라우팅·참여인원에서 빠집니다.
-예) Gemini(gembridge)를 안 쓰면 `gemini: false`.
-릴레이 서버도 환경변수 `ENABLED_AGENTS=muse,pickle,grok,deepseek,perplexity`처럼 같은 목록으로 맞춰야 회의 순환에서 제외됩니다.
+예) 네온를 안 쓰면 `neon: false`.
+릴레이 서버도 환경변수 `ENABLED_AGENTS=muse,pickle,neon,grok,deepseek,perplexity`처럼 같은 목록으로 맞춰야 회의 순환에서 제외됩니다.
