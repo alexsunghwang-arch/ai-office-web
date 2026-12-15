@@ -11,8 +11,8 @@
     (function(){try{var t=localStorage.getItem('ai_office_theme');
       if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   </script>
-  <title>AI 비서실 · 뮤즈 + 피클 + Gemini + Grok + DeepSeek + Perplexity</title>
-  <link rel="stylesheet" href="styles.css?v=20261215-duo" />
+  <title>AI 비서실 · 뮤즈 + 피클 + 네온 + Grok + DeepSeek + Perplexity</title>
+  <link rel="stylesheet" href="styles.css?v=20261216-neon" />
 </head>
 <body>
   <noscript>
@@ -27,7 +27,7 @@
         <span class="login-emoji" aria-hidden="true">🗂️</span>
         <h1>AI 비서실</h1>
       </div>
-      <p class="login-sub">6명의 AI가 같은 방에서 토론해요.<br />뮤즈 실행 · 피클 수집 · Gemini 전략 · Grok 트렌드 · DeepSeek 추론 · Perplexity 검색 (뒤 3명은 무료 중계)</p>
+      <p class="login-sub">6명의 AI가 같은 방에서 토론해요.<br />뮤즈 실행 · 피클 수집 · 네온 전략 검증 · Grok 트렌드 · DeepSeek 추론 · Perplexity 검색 (뒤 3명은 무료 중계)</p>
       <div id="google-button" class="google-button"></div>
       <p id="login-hint" class="hint" hidden></p>
       <p id="login-error" class="error" role="alert" hidden></p>
@@ -57,7 +57,6 @@
       <article class="role-card muse" data-agent-card="muse" role="button" tabindex="0" title="현황판에서 세부 보기"><span class="role-avatar">🎭</span><div><strong>메타 뮤즈</strong><small>실행 · 기획 · 최종 반영</small></div><span class="role-dot" data-role-dot="muse"></span></article>
       <article class="role-card pickle" data-agent-card="pickle" role="button" tabindex="0" title="현황판에서 세부 보기"><span class="role-avatar">🥒</span><div><strong>피클 AI</strong><small>수집 · 브라우저 · 검증</small></div><span class="role-dot" data-role-dot="pickle"></span></article>
       <article class="role-card neon" data-agent-card="neon" role="button" tabindex="0" title="현황판에서 세부 보기"><span class="role-avatar">💡</span><div><strong>네온</strong><small>전략 비판 · 코드 검증</small></div><span class="role-dot" data-role-dot="neon"></span></article>
-      <article class="role-card gemini" data-agent-card="gemini" role="button" tabindex="0" title="현황판에서 세부 보기"><span class="role-avatar">✨</span><div><strong>Gemini</strong><small>전략 · 비판 · 대안</small></div><span class="role-dot" data-role-dot="gemini"></span></article>
           <article class="role-card grok" data-agent-card="grok" role="button" tabindex="0" title="현황판에서 세부 보기"><span class="role-avatar">🚀</span><div><strong>Grok</strong><small>트렌드 · X 실시간 · 무료 중계</small><small class="role-status" data-role-status="grok">중계 대기</small></div><span class="role-dot" data-role-dot="grok"></span></article>
       <article class="role-card deepseek" data-agent-card="deepseek" role="button" tabindex="0" title="현황판에서 세부 보기"><span class="role-avatar">🧠</span><div><strong>DeepSeek</strong><small>추론 · 코딩 · 무료 중계</small><small class="role-status" data-role-status="deepseek">중계 대기</small></div><span class="role-dot" data-role-dot="deepseek"></span></article>
       <article class="role-card perplexity" data-agent-card="perplexity" role="button" tabindex="0" title="현황판에서 세부 보기"><span class="role-avatar">🔎</span><div><strong>Perplexity</strong><small>검색 · 출처 · 무료 중계</small><small class="role-status" data-role-status="perplexity">중계 대기</small></div><span class="role-dot" data-role-dot="perplexity"></span></article>
@@ -106,7 +105,7 @@
         <div id="meeting-mode" class="pills" role="group" aria-label="회의 참여 AI" hidden>
           <span class="pills-note">참여</span>
           <button class="pill" type="button" data-meeting-mode="duo">2인 · 피클·뮤즈</button>
-          <button class="pill" type="button" data-meeting-mode="trio">3인 · Gemini 포함</button>
+          <button class="pill" type="button" data-meeting-mode="trio">3인 · 네온 포함</button>
           <span id="meeting-mode-note" class="pills-note">2인은 끝장토론처럼 길게, 3인은 전략 검증까지</span>
         </div>
         <div id="room-thread" class="thread" aria-live="polite"></div>
@@ -119,7 +118,6 @@
               <option value="muse">메타 뮤즈 · 실행·기획</option>
               <option value="pickle">피클 AI · 수집·브라우저</option>
               <option value="neon">네온 · 전략 비판·코드 검증</option>
-              <option value="gemini-1">Gemini · 전략·비판</option>
               <option value="grok">Grok · 트렌드·X (무료 중계)</option>
               <option value="deepseek">DeepSeek · 추론·코딩 (무료 중계)</option>
               <option value="perplexity">Perplexity · 검색·출처 (무료 중계)</option>
@@ -139,6 +137,6 @@
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="config.js"></script>
-  <script src="app.js?v=20261215-duo" defer></script>
+  <script src="app.js?v=20261216-neon" defer></script>
 </body>
 </html>
