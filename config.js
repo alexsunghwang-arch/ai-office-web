@@ -11,6 +11,7 @@ window.AI_OFFICE_CONFIG = {
   AGENTS: {
     muse: true,        // 메타 뮤즈 (실행·기획)
     pickle: true,      // 피클 AI (수집·브라우저)
+    neon: true,        // 네온 (전략 비판·코드 검증, trio 검증 게이트)
     gemini: true,      // Gemini (전략·비판) — gembridge 필요
     grok: true,        // Grok (트렌드·X, 무료 중계)
     deepseek: true,    // DeepSeek (추론·코딩, 무료 중계)

@@ -64,7 +64,7 @@
     return (hours < 10 ? '0' : '') + hours + ':' + (minutes < 10 ? '0' : '') + minutes;
   }
 
-  var ALL_AGENTS = ['muse', 'pickle', 'gemini', 'grok', 'deepseek', 'perplexity'];
+  var ALL_AGENTS = ['muse', 'pickle', 'neon', 'gemini', 'grok', 'deepseek', 'perplexity'];
   // config.js AGENTS로 켜고 끄기: 없는 AI는 false → 카드/대상/라우팅/참여인원에서 제외
   var AGENTS = ALL_AGENTS.filter(function (a) {
     if (Array.isArray(CFG.ENABLED_AGENTS)) return CFG.ENABLED_AGENTS.indexOf(a) >= 0;
@@ -75,31 +75,32 @@
   function isEnabled(a) { return AGENTS.indexOf(a) >= 0; }
   function fallbackAgent() { return isEnabled('muse') ? 'muse' : AGENTS[0]; }
   var RELAY_AGENTS = ['grok', 'deepseek', 'perplexity']; // 무료 웹, 중계로 참여
-  var TARGET_OF = { muse: 'muse', pickle: 'pickle', gemini: 'gemini-1', grok: 'grok', deepseek: 'deepseek', perplexity: 'perplexity' };
-  var VALID_TARGETS = ['auto', 'muse', 'pickle', 'gemini-1', 'grok', 'deepseek', 'perplexity'];
+  var TARGET_OF = { muse: 'muse', pickle: 'pickle', neon: 'neon', gemini: 'gemini-1', grok: 'grok', deepseek: 'deepseek', perplexity: 'perplexity' };
+  var VALID_TARGETS = ['auto', 'muse', 'pickle', 'neon', 'gemini-1', 'grok', 'deepseek', 'perplexity'];
   function sideOf(source) {
     if (source === 'pickle') return 'pickle';
+    if (source === 'neon') return 'neon';
     if (RELAY_AGENTS.indexOf(source) >= 0) return source;
     if (String(source || '').indexOf('gemini') === 0) return 'gemini';
     return 'muse';
   }
   function sideLabel(source) { return nameOf(sideOf(source)); }
   function roleOf(who) {
-    return { muse: '실행·기획', pickle: '수집·브라우저', gemini: '전략·비판',
+    return { muse: '실행·기획', pickle: '수집·브라우저', neon: '전략 비판·코드 검증', gemini: '전략·비판',
       grok: '트렌드·X 실시간 (중계)', deepseek: '추론·코딩 (중계)', perplexity: '검색·출처 (중계)' }[who] || '';
   }
   function avatarOf(who) {
-    return { me: '🙋', muse: '🎭', pickle: '🥒', gemini: '✨', grok: '🚀', deepseek: '🧠', perplexity: '🔎' }[who] || '🎭';
+    return { me: '🙋', muse: '🎭', pickle: '🥒', neon: '💡', gemini: '✨', grok: '🚀', deepseek: '🧠', perplexity: '🔎' }[who] || '🎭';
   }
   function nameOf(who) {
-    return { me: '나', muse: '메타 뮤즈', pickle: '피클 AI', gemini: 'Gemini',
+    return { me: '나', muse: '메타 뮤즈', pickle: '피클 AI', neon: '네온', gemini: 'Gemini',
       grok: 'Grok', deepseek: 'DeepSeek', perplexity: 'Perplexity' }[who] || '메타 뮤즈';
   }
   // 주제 키워드 라우팅: 가장 잘할 메인 AI가 첫 답변. @이름 명시가 최우선.
   function routeTopic(message) {
     var t = String(message || '').toLowerCase();
-    var mention = t.match(/@(뮤즈|피클|제미나이|gemini|그록|grok|딥시크|deepseek|퍼플렉시티|perplexity)/);
-    if (mention) { var _m = { muse: 'muse', '뮤즈': 'muse', '피클': 'pickle', '제미나이': 'gemini', gemini: 'gemini',
+    var mention = t.match(/@(뮤즈|피클|네온|neon|제미나이|gemini|그록|grok|딥시크|deepseek|퍼플렉시티|perplexity)/);
+    if (mention) { var _m = { muse: 'muse', '뮤즈': 'muse', '피클': 'pickle', '네온': 'neon', neon: 'neon', '제미나이': 'gemini', gemini: 'gemini',
       '그록': 'grok', grok: 'grok', '딥시크': 'deepseek', deepseek: 'deepseek',
       '퍼플렉시티': 'perplexity', perplexity: 'perplexity' }[mention[1]]; return isEnabled(_m) ? _m : fallbackAgent(); }
     var rules = [
@@ -107,7 +108,7 @@
       ['grok', /트위터|\bx\b|트렌드|핫한|밈|실시간 반응|여론/],
       ['deepseek', /코드|코딩|버그|알고리즘|수학|계산|증명|추론|디버깅/],
       ['pickle', /브라우저|사이트|스크랩|수집|로그인|클릭|캡처|가격 확인|재고/],
-      ['gemini', /전략|비판|대안|리스크|검토|비교|장단점|방향/],
+      ['neon', /전략|비판|대안|리스크|검토|비교|장단점|방향|검증|아키텍처/],
       ['muse', /실행|만들어|배포|푸시|기획|정리|작성|해줘|진행/]
     ];
     for (var i = 0; i < rules.length; i++) if (rules[i][1].test(t) && isEnabled(rules[i][0])) return rules[i][0];
@@ -478,11 +479,11 @@
     fill.style.width = Math.min(100, Math.round((doneCount / max) * 100)) + '%';
     bar.appendChild(fill); head.appendChild(bar);
     head.appendChild(el('div', 'meeting-meta', '진행 ' + doneCount + '/' + max + '턴 (턴 제한) · '
-      + (mode === 'duo' ? '2인(피클·뮤즈) ' : '3인(피클·뮤즈·Gemini) ')
+      + (mode === 'duo' ? '2인(피클·뮤즈) ' : '3인(피클·뮤즈·네온) ')
       + '· 합의 시 조기 종료 · 종료 후 🎭 뮤즈 실행 → 증거 후보고'));
     var pendingItem = group.filter(function (i) { return i.status === 'pending'; })[0];
     if (pendingItem) {
-      var rotation = mode === 'duo' ? ['muse', 'pickle'] : ['muse', 'pickle', 'gemini'];
+      var rotation = mode === 'duo' ? ['muse', 'pickle'] : ['pickle', 'muse', 'neon'];
       var nextSide = sideOf(pendingItem.source);
       var queue = rotation.map(function (side, n) {
         return '✋ ' + nameOf(rotation[(rotation.indexOf(nextSide) + n) % rotation.length]);
@@ -854,8 +855,8 @@
     $('meeting-mode').hidden = state.mode !== 'meeting';
     $('room-target-row').hidden = state.mode !== 'once';
 
-    // Gemini가 꺼져 있으면 3인 순환이 성립하지 않는다 → 2인 모드로 고정
-    if (!isEnabled('gemini') && state.meetingMode === 'trio') state.meetingMode = 'duo';
+    // 네온이 꺼져 있으면 3인 순환이 성립하지 않는다 → 2인 모드로 고정
+    if (!isEnabled('neon') && state.meetingMode === 'trio') state.meetingMode = 'duo';
 
     Array.prototype.forEach.call(document.querySelectorAll('.pill[data-turns]'), function (button) {
       button.classList.toggle('active', Number(button.getAttribute('data-turns')) === state.meetingTurns);
@@ -865,13 +866,13 @@
       var on = mode === state.meetingMode;
       button.classList.toggle('active', on);
       button.setAttribute('aria-pressed', String(on));
-      if (mode === 'trio') button.hidden = !isEnabled('gemini');
+      if (mode === 'trio') button.hidden = !isEnabled('neon');
     });
     var modeNote = $('meeting-mode-note');
     if (modeNote) {
       modeNote.textContent = state.meetingMode === 'duo'
         ? '피클 ↔ 뮤즈 2인 교대 · 길게 붙는 끝장토론'
-        : '뮤즈 → 피클 → Gemini 순환 · 전략 검증까지';
+        : '피클 → 뮤즈 → 네온 순환 · 네온 [PASS] 검증 게이트';
     }
 
     var hint = $('room-hint');
@@ -1021,13 +1022,9 @@
           toast('🤝 2인 끝장토론 — 메타 뮤즈가 먼저 엽니다');
           payload = { message: message, meeting_turns: state.meetingTurns, target: 'muse', meeting_mode: 'duo' };
         } else {
-          // 첫 발언은 라우팅된 메인 AI(핵심 3인 중), 중계 AI 주제면 뮤즈가 열고 중계 초대
-          var first = routeTopic(message);
-          if (RELAY_AGENTS.indexOf(first) >= 0) {
-            toast('✨ ' + nameOf(first) + ' 주제 — 뮤즈가 열고 ' + nameOf(first) + '는 중계로 초대해요');
-            first = 'muse';
-          } else toast('✨ 자동 라우팅 → ' + nameOf(first) + ' 첫 발언');
-          payload = { message: message, meeting_turns: state.meetingTurns, target: TARGET_OF[first], meeting_mode: 'trio' };
+          // trio 로테이션 피클 → 뮤즈 → 네온 고정: 첫 발언은 피클
+          toast('🤝 3인 회의 — 피클이 먼저 엽니다 (피클 → 뮤즈 → 네온)');
+          payload = { message: message, meeting_turns: state.meetingTurns, target: 'pickle', meeting_mode: 'trio' };
         }
       } else {
         payload = { message: message, target: resolveTarget(state.roomTarget, message), meeting_turns: 1 };
