@@ -14,7 +14,7 @@
   };
   var POLL_MS = 25000;
   var MEETING_OPTIONS = [4, 6, 8, 20, 30];
-  // duo = 피클·메타 뮤즈 2인 교대, trio = 피클 → 뮤즈 → 네온 순환
+  // duo = 네온 팀장·메타 뮤즈 2인 교대(기본), trio = 피클(팩트) → 뮤즈(실행 검토) → 네온(결정) 순환
   var MEETING_MODES = ['duo', 'trio'];
 
   var state = {
@@ -32,7 +32,7 @@
     lastSync: null,
     sending: false,
     renderedIds: [],
-    dashboardSide: 'muse'
+    dashboardSide: 'neon'
   };
 
   // ------------------------------------------------------------- utilities
@@ -64,16 +64,16 @@
     return (hours < 10 ? '0' : '') + hours + ':' + (minutes < 10 ? '0' : '') + minutes;
   }
 
-  var ALL_AGENTS = ['muse', 'pickle', 'neon', 'grok', 'deepseek', 'perplexity'];
+  var ALL_AGENTS = ['neon', 'muse', 'pickle', 'grok', 'deepseek', 'perplexity'];
   // config.js AGENTS로 켜고 끄기: 없는 AI는 false → 카드/대상/라우팅/참여인원에서 제외
   var AGENTS = ALL_AGENTS.filter(function (a) {
     if (Array.isArray(CFG.ENABLED_AGENTS)) return CFG.ENABLED_AGENTS.indexOf(a) >= 0;
     if (CFG.AGENTS && typeof CFG.AGENTS === 'object') return CFG.AGENTS[a] !== false;
     return true;
   });
-  if (!AGENTS.length) AGENTS = ['muse'];
+  if (!AGENTS.length) AGENTS = ['neon'];
   function isEnabled(a) { return AGENTS.indexOf(a) >= 0; }
-  function fallbackAgent() { return isEnabled('muse') ? 'muse' : AGENTS[0]; }
+  function fallbackAgent() { return isEnabled('neon') ? 'neon' : (isEnabled('muse') ? 'muse' : AGENTS[0]); }
   var RELAY_AGENTS = ['grok', 'deepseek', 'perplexity']; // 무료 웹, 중계로 참여
   var TARGET_OF = { muse: 'muse', pickle: 'pickle', neon: 'neon', grok: 'grok', deepseek: 'deepseek', perplexity: 'perplexity' };
   var VALID_TARGETS = ['auto', 'muse', 'pickle', 'neon', 'grok', 'deepseek', 'perplexity'];
@@ -85,14 +85,14 @@
   }
   function sideLabel(source) { return nameOf(sideOf(source)); }
   function roleOf(who) {
-    return { muse: '실행·기획', pickle: '수집·브라우저', neon: '전략 비판·코드 검증',
+    return { neon: '팀장·최종 판단', muse: '단순 실행·보고', pickle: '수집·후보 등록',
       grok: '트렌드·X 실시간 (중계)', deepseek: '추론·코딩 (중계)', perplexity: '검색·출처 (중계)' }[who] || '';
   }
   function avatarOf(who) {
     return { me: '🙋', muse: '🎭', pickle: '🥒', neon: '💡', grok: '🚀', deepseek: '🧠', perplexity: '🔎' }[who] || '🎭';
   }
   function nameOf(who) {
-    return { me: '나', muse: '메타 뮤즈', pickle: '피클 AI', neon: '네온',
+    return { me: '나', neon: '네온 팀장', muse: '메타 뮤즈', pickle: '피클 AI',
       grok: 'Grok', deepseek: 'DeepSeek', perplexity: 'Perplexity' }[who] || '메타 뮤즈';
   }
   // 주제 키워드 라우팅: 가장 잘할 메인 AI가 첫 답변. @이름 명시가 최우선.
@@ -103,12 +103,12 @@
       '그록': 'grok', grok: 'grok', '딥시크': 'deepseek', deepseek: 'deepseek',
       '퍼플렉시티': 'perplexity', perplexity: 'perplexity' }[mention[1]]; return isEnabled(_m) ? _m : fallbackAgent(); }
     var rules = [
+      ['neon', /블로그.*(원고|썸네일|요약카드)|원고|썸네일|요약카드|협상|전략|우선순위|최종 판단|방향 결정|아키텍처|고난도|코드 검증|큰 금액|관계가 걸린/],
+      ['pickle', /브라우저|사이트|스크랩|수집|후보 등록|로그인|클릭|캡처|가격 확인|재고|리서치/],
+      ['muse', /단순 실행|이웃 댓글|크론|실행|배포|푸시|정리|보고|해줘|진행/],
       ['perplexity', /검색|출처|최신 뉴스|팩트|사실 확인|언제|얼마|통계|자료 찾아/],
       ['grok', /트위터|\bx\b|트렌드|핫한|밈|실시간 반응|여론/],
-      ['deepseek', /코드|코딩|버그|알고리즘|수학|계산|증명|추론|디버깅/],
-      ['pickle', /브라우저|사이트|스크랩|수집|로그인|클릭|캡처|가격 확인|재고/],
-      ['neon', /전략|비판|대안|리스크|검토|비교|장단점|방향|코드 검증|아키텍처/],
-      ['muse', /실행|만들어|배포|푸시|기획|정리|작성|해줘|진행/]
+      ['deepseek', /코드|코딩|버그|알고리즘|수학|계산|증명|추론|디버깅/]
     ];
     for (var i = 0; i < rules.length; i++) if (rules[i][1].test(t) && isEnabled(rules[i][0])) return rules[i][0];
     return fallbackAgent();
@@ -428,8 +428,8 @@
         emptyNode(
           state.mode === 'meeting'
             ? (state.meetingMode === 'duo'
-              ? '아직 회의가 없어요.\n주제를 입력하면 피클 ↔ 뮤즈 2인이 최대 ' + state.meetingTurns + '턴 끝장토론해요.'
-              : '아직 회의가 없어요.\n주제를 입력하면 피클(수집) → 뮤즈(실행) → 네온(검증) 순으로 최대 ' + state.meetingTurns + '턴 토론해요.')
+              ? '아직 회의가 없어요.\n주제를 입력하면 네온 팀장 ↔ 뮤즈 2인이 최대 ' + state.meetingTurns + '턴 토론하고 네온이 결정해요.'
+              : '아직 회의가 없어요.\n주제를 입력하면 피클(팩트) → 뮤즈(실행 검토) → 네온 팀장(결정) 순으로 최대 ' + state.meetingTurns + '턴 토론해요.')
             : '아직 대화가 없어요.\n아래에 지시나 질문을 보내면 답이 여기에 쌓이고, 자동 회의로 토론도 열 수 있어요.'
         )
       );
@@ -477,12 +477,13 @@
     var fill = el('div', 'meeting-fill');
     fill.style.width = Math.min(100, Math.round((doneCount / max) * 100)) + '%';
     bar.appendChild(fill); head.appendChild(bar);
+    var duoPartner = first.duo_partner || 'neon';
     head.appendChild(el('div', 'meeting-meta', '진행 ' + doneCount + '/' + max + '턴 (턴 제한) · '
-      + (mode === 'duo' ? '2인(피클·뮤즈) ' : '3인(피클·뮤즈·네온) ')
-      + '· 합의 시 조기 종료 · 종료 후 🎭 뮤즈 실행 → 증거 후보고'));
+      + (mode === 'duo' ? '2인(' + nameOf(duoPartner) + '·뮤즈) ' : '3인(피클·뮤즈·네온) ')
+      + '· 네온 [PASS] 후 합의 종료 · 종료 후 💡 네온 결정/배정'));
     var pendingItem = group.filter(function (i) { return i.status === 'pending'; })[0];
     if (pendingItem) {
-      var rotation = mode === 'duo' ? ['muse', 'pickle'] : ['pickle', 'muse', 'neon'];
+      var rotation = mode === 'duo' ? [(first.duo_partner || 'neon'), 'muse'] : ['pickle', 'muse', 'neon'];
       var nextSide = sideOf(pendingItem.source);
       var queue = rotation.map(function (side, n) {
         return '✋ ' + nameOf(rotation[(rotation.indexOf(nextSide) + n) % rotation.length]);
@@ -526,10 +527,10 @@
     if (!finished && !picked.length) return null;
     var box = el('section', 'conclusion' + (finished ? ' finished' : ''));
     box.appendChild(el('div', 'conclusion-title', finished
-      ? '✅ 결론 확정 (' + (early ? '합의 조기 종료' : '턴 제한 도달') + ') → 🎭 뮤즈 실행 단계'
+      ? '✅ 결론 확정 (' + (early ? '합의 조기 종료' : '턴 제한 도달') + ') → 💡 네온 팀장 결정/배정 단계'
       : '📌 지금까지의 결론 · 액션 (합의하면 [합의]로 조기 종료)'));
     if (finished) box.appendChild(el('div', 'conclusion-line',
-      '🎭 실행 담당: 메타 뮤즈 — 액션을 바로 취하고 증거(링크/파일/로그)와 함께 후보고해요.'));
+      '💡 결정 담당: 네온 팀장 — 단순 실행은 뮤즈, 고난도·원고·협상은 네온이 맡도록 배정해요. 불가역 작업은 황성호 승인 전 실행 금지예요.'));
     (picked.length ? picked : lines.slice(-3)).forEach(function (l) {
       box.appendChild(el('div', 'conclusion-line', l));
     });
@@ -553,15 +554,16 @@
   function renderSingle(thread, item) {
     var label = sideLabel(item.source);
     if (item.kind === 'meeting_action') {
-      thread.appendChild(relayNode('🎭 회의 결론 종료 → 뮤즈 실행 단계', item.status !== 'done'));
-      thread.appendChild(messageNode('muse', item.message, '실행 지시', item.created_at));
+      var owner = sideOf(item.source);
+      thread.appendChild(relayNode('💡 회의 결론 종료 → ' + nameOf(owner) + ' 결정/배정 단계', item.status !== 'done'));
+      thread.appendChild(messageNode(owner, item.message, '결정·배정 지시', item.created_at));
       if (item.status === 'done' && item.reply) {
-        thread.appendChild(messageNode('muse', item.reply, '실행 보고', item.replied_at, {
+        thread.appendChild(messageNode(owner, item.reply, '결정·배정 보고', item.replied_at, {
           evidenceWarn: needsEvidence(item.reply),
           evidenceOk: hasEvidence(item.reply)
         }));
       } else {
-        thread.appendChild(relayNode('⏳ 뮤즈가 액션 실행 중 — 끝나면 증거와 함께 후보고해요', true));
+        thread.appendChild(relayNode('⏳ ' + nameOf(owner) + '가 결론을 결정하고 실행 담당을 배정 중이에요', true));
       }
       return;
     }
@@ -610,7 +612,7 @@
       var row = el('button', 'dash-row');
       row.type = 'button';
       row.setAttribute('data-goto-room', '1');
-      var status = m.finished ? (m.early ? '✅ 합의 조기 종료 → 뮤즈 실행' : '✅ 완료 → 뮤즈 실행') : '💬 진행 ' + m.doneCount + '/' + m.max + '턴 · 다음 ' + nameOf(sideOf(m.pendingSide));
+      var status = m.finished ? (m.early ? '✅ 합의 조기 종료 → 네온 결정/배정' : '✅ 완료 → 네온 결정/배정') : '💬 진행 ' + m.doneCount + '/' + m.max + '턴 · 다음 ' + nameOf(sideOf(m.pendingSide));
       row.appendChild(el('span', 'dash-row-main', m.topic));
       row.appendChild(el('span', 'dash-row-sub', status));
       agenda.appendChild(row);
@@ -870,20 +872,20 @@
     var modeNote = $('meeting-mode-note');
     if (modeNote) {
       modeNote.textContent = state.meetingMode === 'duo'
-        ? '피클 ↔ 뮤즈 2인 교대 · 길게 붙는 끝장토론'
-        : '피클 → 뮤즈 → 네온 순환 · 네온 검증 게이트';
+        ? '네온 팀장 ↔ 뮤즈 2인 교대 · 네온이 결정'
+        : '피클 → 뮤즈 → 네온 순환 · 네온 최종 결정';
     }
 
     var hint = $('room-hint');
     var input = $('room-input');
     if (state.mode === 'meeting') {
       hint.textContent = state.meetingMode === 'duo'
-        ? '🤝 2인 끝장토론이에요. 메타 뮤즈와 피클 AI가 최대 ' + state.meetingTurns + '턴 교대로 붙어요. 합의하면 남은 턴 없이 조기 종료되고, 결론 액션은 뮤즈가 실행 후 증거와 함께 후보고해요.'
-        : '🤝 최대 ' + state.meetingTurns + '턴 자동 회의예요. 합의하면 남은 턴 없이 조기 종료되고, 결론 액션은 뮤즈가 실행 후 증거와 함께 후보고해요.';
+        ? '🤝 2인 회의예요. 네온 팀장과 뮤즈가 최대 ' + state.meetingTurns + '턴 교대로 붙고, 네온 [PASS] 후 합의하면 조기 종료돼요. 종료 후 네온이 결정하고 실행 담당을 배정해요.'
+        : '🤝 최대 ' + state.meetingTurns + '턴 자동 회의예요. 피클 팩트 → 뮤즈 실행 검토 → 네온 결정 순으로 돌고, 네온 [PASS] 후 합의하면 조기 종료돼요.';
       input.placeholder = (state.meetingMode === 'duo' ? '끝장토론 주제를 입력하세요 (2인 · 최대 ' : '회의 주제를 입력하세요 (최대 ') + state.meetingTurns + '턴)';
     } else {
       var name = state.roomTarget === 'auto' ? '✨ 자동 (주제에 맞는 메인 AI)' : nameOf(sideOf(state.roomTarget));
-      hint.textContent = name + '에게 지시·질문을 한 번 보내고 답을 받아요. 실행은 뮤즈가 맡아요.';
+      hint.textContent = name + '에게 지시·질문을 한 번 보내고 답을 받아요. 전략·원고·협상은 네온, 명확한 단순 실행은 뮤즈가 맡아요.';
       input.placeholder = name + '에게 한 번 물어보기…';
     }
 
@@ -1017,11 +1019,11 @@
       var payload;
       if (state.mode === 'meeting') {
         if (state.meetingMode === 'duo') {
-          // 2인 끝장토론: 라우팅 없이 메타 뮤즈가 먼저 열고 피클과 교대
-          toast('🤝 2인 끝장토론 — 메타 뮤즈가 먼저 엽니다');
-          payload = { message: message, meeting_turns: state.meetingTurns, target: 'muse', meeting_mode: 'duo' };
+          // 2인 회의: 네온 팀장이 먼저 열고 뮤즈와 교대한다
+          toast('🤝 2인 회의 — 네온 팀장이 먼저 엽니다');
+          payload = { message: message, meeting_turns: state.meetingTurns, target: 'neon', meeting_mode: 'duo', duo_partner: 'neon' };
         } else {
-          // trio는 피클(팩트) → 뮤즈(실무) → 네온(검증) 고정 순서로 연다
+          // trio는 피클(팩트) → 뮤즈(실행 검토) → 네온(결정) 고정 순서로 연다
           toast('🤝 3인 회의 — 피클이 먼저 엽니다');
           payload = { message: message, meeting_turns: state.meetingTurns, target: 'pickle', meeting_mode: 'trio' };
         }
