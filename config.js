@@ -9,9 +9,9 @@ window.AI_OFFICE_CONFIG = {
   //    예) 네온 안 쓰면 neon: false. 릴레이 서버 환경변수
   //    ENABLED_AGENTS=muse,pickle 처럼 같은 목록으로 맞춰 주세요.
   AGENTS: {
-    muse: true,        // 메타 뮤즈 (실행·기획)
-    pickle: true,      // 피클 AI (수집·브라우저)
-    neon: true,        // 네온 (전략 비판·코드 검증)
+    neon: true,        // 네온 팀장 (최종 판단·전략/협상·원고/썸네일)
+    muse: true,        // 메타 뮤즈 (단순 실행·크론·보고)
+    pickle: true,      // 피클 AI (수집·후보 등록·리서치)
     grok: true,        // Grok (트렌드·X, 무료 중계)
     deepseek: true,    // DeepSeek (추론·코딩, 무료 중계)
     perplexity: true   // Perplexity (검색·출처, 무료 중계)
