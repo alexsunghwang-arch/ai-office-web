@@ -103,12 +103,13 @@
       '그록': 'grok', grok: 'grok', '딥시크': 'deepseek', deepseek: 'deepseek',
       '퍼플렉시티': 'perplexity', perplexity: 'perplexity' }[mention[1]]; return isEnabled(_m) ? _m : fallbackAgent(); }
     var rules = [
-      ['neon', /블로그.*(원고|썸네일|요약카드)|원고|썸네일|요약카드|협상|전략|우선순위|최종 판단|방향 결정|아키텍처|고난도|코드 검증|큰 금액|관계가 걸린/],
-      ['pickle', /브라우저|사이트|스크랩|수집|후보 등록|로그인|클릭|캡처|가격 확인|재고|리서치/],
-      ['muse', /단순 실행|이웃 댓글|크론|실행|배포|푸시|정리|보고|해줘|진행/],
+      ['neon', /블로그.*(원고|썸네일|요약카드)|원고|썸네일|요약카드|협상|전략|우선순위|최종 판단|방향 결정|아키텍처|고난도|코드 검증|단가|디버깅|\bqa\b|품질 검증|큰 금액|관계가 걸린/],
+      ['muse', /네이버.*로그인|네이버 로그인 기반|이웃 댓글|네이버쇼핑/],
       ['perplexity', /검색|출처|최신 뉴스|팩트|사실 확인|언제|얼마|통계|자료 찾아/],
       ['grok', /트위터|\bx\b|트렌드|핫한|밈|실시간 반응|여론/],
-      ['deepseek', /코드|코딩|버그|알고리즘|수학|계산|증명|추론|디버깅/]
+      ['deepseek', /코드|코딩|버그|알고리즘|수학|계산|증명|추론/],
+      ['pickle', /브라우저|사이트|스크랩|수집|후보 등록|로그인|클릭|캡처|가격 확인|재고|리서치/],
+      ['muse', /단순 실행|크론|명확히 지시|실행해줘|등록해줘|신청해줘/]
     ];
     for (var i = 0; i < rules.length; i++) if (rules[i][1].test(t) && isEnabled(rules[i][0])) return rules[i][0];
     return fallbackAgent();
@@ -528,7 +529,7 @@
     var box = el('section', 'conclusion' + (finished ? ' finished' : ''));
     box.appendChild(el('div', 'conclusion-title', finished
       ? '✅ 결론 확정 (' + (early ? '합의 조기 종료' : '턴 제한 도달') + ') → 💡 네온 팀장 결정/배정 단계'
-      : '📌 지금까지의 결론 · 액션 (합의하면 [합의]로 조기 종료)'));
+      : '📌 지금까지의 결론 · 액션 (네온 [PASS] 후 [합의]하면 조기 종료)'));
     if (finished) box.appendChild(el('div', 'conclusion-line',
       '💡 결정 담당: 네온 팀장 — 단순 실행은 뮤즈, 고난도·원고·협상은 네온이 맡도록 배정해요. 불가역 작업은 황성호 승인 전 실행 금지예요.'));
     (picked.length ? picked : lines.slice(-3)).forEach(function (l) {
