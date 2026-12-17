@@ -1,0 +1,67 @@
+name: Team routing
+on:
+  issues:
+    types: [opened, edited]
+  workflow_run:
+    workflows: [Office checks]
+    types: [completed]
+permissions: {}
+jobs:
+  route:
+    if: github.event_name == 'issues' && github.actor == github.repository_owner && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    concurrency: route-${{ github.event.issue.number }}
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          TEAM: ${{ vars.OFFICE_TEAM }}
+        with:
+          script: |
+            const api = github.rest.issues
+            const args = {...context.repo, issue_number: context.issue.number}
+            const {data: issue} = await api.get(args)
+            if (issue.user.login !== context.repo.owner || !issue.title.startsWith('[Task]')) return
+            const role = issue.body?.match(/^### 담당 역할\s+(neon|codex|muse|pickle)\s*$/m)?.[1]
+            if (!role) return core.setFailed('Check role field')
+            const team = JSON.parse(process.env.TEAM || '{}')
+            const label = 'role:' + role
+            await api.addLabels({...args, labels:[label]})
+            for (const {name} of issue.labels) {
+              if (/^role:(neon|codex|muse|pickle)$/.test(name) && name !== label)
+                await api.removeLabel({...args, name})
+            }
+            const login = team[role]
+            if (!login) return core.warning('Set OFFICE_TEAM for ' + role)
+            const result = await api.addAssignees({...args, assignees:[login]})
+            if (!result.data.assignees.some(a => a.login.toLowerCase() === login.toLowerCase()))
+              core.setFailed('Check account permissions for ' + role)
+  draft:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency: draft-${{ github.event.workflow_run.head_branch }}
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run
+            const head = run.head_branch
+            const match = /^(neon|codex|muse|pickle)\/([1-9]\d*)-([a-z0-9-]{1,64})$/.exec(head)
+            if (!match) return
+            const [,role,id,topic] = match
+            const repo = context.repo
+            const {data:branch} = await github.rest.repos.getBranch({...repo,branch:head})
+            if (branch.commit.sha !== run.head_sha) return
+            const {data:issue} = await github.rest.issues.get({...repo,issue_number:Number(id)})
+            if (issue.pull_request || issue.state !== 'open' || issue.user.login !== repo.owner ||
+                !issue.labels.some(l => l.name === 'role:'+role)) return
+            const api = github.rest.pulls
+            const existing = await api.list({...repo,head:repo.owner+':'+head,base:'main',state:'all'})
+            if (existing.data.length) return
+            await api.create({...repo,head,base:'main',draft:true,title:'['+role+'] '+topic+' (#'+id+')',
+              body:'Closes #'+id+'\n\n검사 결과 '+run.html_url+'\n\n- [ ] 완료 조건 확인\n- [ ] 공개 자료 검토\n- [ ] 배포 승인'})

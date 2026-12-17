@@ -1,0 +1,23 @@
+name: AI 비서실 업무
+description: 공개 가능한 작업만 등록하세요. 고객 정보와 인증 정보는 제외하세요.
+title: "[Task] "
+body:
+  - type: dropdown
+    id: role
+    attributes:
+      label: 담당 역할
+      options: [neon, codex, muse, pickle]
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 목표와 수정 범위
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 조건과 확인 방법
+    validations:
+      required: true
